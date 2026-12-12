@@ -2,6 +2,8 @@
 
 [骑行挑战](https://velo-hero-3d.pages.dev/game) · [自由骑行](https://velo-hero-3d.pages.dev/)
 
+[固定域名与游戏更新规划](部署与更新规划.md)
+
 直接打开 releases/game.html 即可离线运行。浏览器需支持 WebGL 2。第一次点击后开启音频。releases/index.html 是自由骑行版。
 
 左右滑换道，路口按箭头滑动。上滑起跳，下滑俯身或快速落地。空中型可在空中再次上滑。下方中央释放技能，右下可变身，冷却 5 秒。五枚闪电生成可抵挡一次碰撞的前盾，最多持续 5 秒。
