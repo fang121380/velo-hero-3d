@@ -12,7 +12,7 @@ function applyVolume(){
  $('#mute').textContent=muted?'声音关':'声音开';$('#mute').setAttribute('aria-pressed',String(!muted));
  if(!audio)return;
  steerGain(master,muted||document.hidden?0:.86,.014);steerGain(soundBus,(+$('#fxvol').value/100)**1.35);
- steerGain(musicBus,(+$('#bgvol').value/100)**1.35*(audio.currentTime<voiceUntil?.28:.68))
+ steerGain(musicBus,state==='pause'||document.hidden?0:(+$('#bgvol').value/100)**1.35*(state==='home'?.39:.61))
 }
 for(let id of ['fxvol','bgvol']){
  let el=$('#'+id);el.value=pref(id,el.value);
@@ -29,8 +29,9 @@ function enableSound(){
  try{
   if(!audio){
    audio=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
-   const comp=audio.createDynamicsCompressor();comp.threshold.value=-15;comp.ratio.value=5;comp.knee.value=10;comp.attack.value=.004;comp.release.value=.15;comp.connect(audio.destination);
-   master=gainNode(comp,0);soundBus=gainNode(master);musicBus=gainNode(master);
+   master=gainNode(audio.destination,0);musicBus=gainNode(master,0);
+   const comp=audio.createDynamicsCompressor();comp.threshold.value=-15;comp.ratio.value=5;comp.knee.value=10;comp.attack.value=.004;comp.release.value=.15;comp.connect(master);
+   soundBus=gainNode(comp);
    samples=audio.createBuffer(2,audio.sampleRate*2,audio.sampleRate);
    for(let i=0;i<2;i++){let a=samples.getChannelData(i);for(let j=0;j<a.length;j++)a[j]=Math.random()*2-1}
    wind=noiseNode('lowpass',380,.1);roadBed=noiseNode('bandpass',580,.64);weatherBed=noiseNode('highpass',2700,.3);

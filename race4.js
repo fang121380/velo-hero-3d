@@ -1,6 +1,7 @@
 let state='home',stage=3,height=0,pitchJump=0,jumping=0,life=3,shield=false,charge=0,coins=0,points=0,inv=0,to=0,rows=[],lengthM=0,until=0,tip='',best=[];
 let combo=0,longest=0,boost=0,magnet=0,shock=0,kick=0,tremor=0,rush=0,sideHit=1,damage=0,elapsed=0,totalCoins=0,safeLine=[],noticed=new Set();
-let duck=0,crouching=0,drop=0,dropFrom=0,buffer=0,rebound=0,speedFx=0,zone=0,sector=0,perfect=0,notice='',gesture=null,newRecord=false,guideTime=0,topSpeed=0;
+let duck=0,crouching=0,drop=0,dropFrom=0,buffer=0,rebound=0,speedFx=0,zone=0,sector=0,perfect=0,notice='',newRecord=false,guideTime=0,topSpeed=0;
+const swipes=new Map();
 const levels=['晴海初行','落日飞跃','星夜疾驰','无尽挑战'];
 const tracks=[
  {from:45,cap:84,dist:2100,offset:0},
@@ -110,7 +111,7 @@ function course(shadow){
 function say(s,t=1){tip=s;until=clock+t}
 function clearEffects(){
  boost=magnet=shock=kick=tremor=rush=damage=combo=longest=elapsed=duck=drop=buffer=crouching=perfect=speedFx=rebound=zone=sector=topSpeed=0;
- resetAbilities();bits=[];noticed.clear();shield=newRecord=false;warmStart=0;gesture=null;notice=tip='';until=guideTime=0;
+ resetAbilities();bits=[];noticed.clear();shield=newRecord=false;warmStart=0;swipes.clear();notice=tip='';until=guideTime=0;
  $('#guide').hidden=true;$('#hit').getAnimations?.().forEach(x=>x.cancel());applyVolume()
 }
 function start(){
@@ -128,7 +129,7 @@ function menu(){
  $('#record').textContent=(stage===3?(lastDistance?'最远 '+lastDistance+' m':'无限里程'):(cfg.dist/1000)+' km')+'　·　'+cfg.from+' → '+cfg.cap+' km/h'+(best[stage]?'　·　最高 '+best[stage]+' 分':'')
 }
 function panel(mode){
- closeWheel();$('#deck').hidden=true;state=mode;forcePaint=true;gesture=null;buffer=0;let win=mode==='win',paused=mode==='pause';
+ closeWheel();$('#deck').hidden=true;state=mode;forcePaint=true;swipes.clear();buffer=0;let win=mode==='win',paused=mode==='pause';
  $('#overlay').hidden=false;$('#msg').textContent='';$('#guide').hidden=true;$('#mixers').hidden=!paused;
  if(win)points+=life*150;
  if(!paused){
@@ -156,12 +157,13 @@ function input(dir){
   if(jumping&&!drop){glide=0;airReady=false;drop=.001;dropFrom=height;sfx('drop')}
   else if(!jumping){if(!crouching)sfx('duck');crouching=.64}
  }else{
-  let g=atCorner();if(g){if(dir===g.dir&&!g.accepted){g.accepted=true;sfx('resume')}return}
+  let g=atCorner();if(g&&!g.accepted&&dir===g.dir){g.accepted=true;sfx('resume');return}
   let old=to;to=clamp(to+dir,-1,1);if(old!==to)sfx('move',dir)
  }
 }
 function action(dt){
  buffer=max(0,buffer-dt);rebound=max(0,rebound-7*dt);crouching=max(0,crouching-dt);
+ if(queuedGlide&&!crouching&&!drop){queuedGlide=false;if(!jumping)launch();glide=.93}
  if(jumping){
   jumping+=dt*(glide&&jumping>.175?.38:1);let q=min(1,jumping/(second?.69:.61));
   if(drop){drop+=dt;height=dropFrom*max(0,1-(drop/.109)**1.45);pitchJump=mix(pitchJump,-.115,1-exp(-33*dt))}
@@ -226,7 +228,8 @@ function tick(dt){
  let wanted=baseSpeed*(1+.22*rush)*(1-.22*lag)*(1-.49*(damage/1.75)**1.5);
  v=mix(v,wanted,1-exp(-dt*9));topSpeed=max(topSpeed,v*3.6);
  speedFx=mix(speedFx,clamp((v*3.6-45)/152),1-exp(-dt*4));
- let delta=to*2.7-lane;let agility=form===4?1.36:1;lane+=clamp(delta*(1-exp(-((18+7*speedFx)*agility)*dt)),-dt*((16+7*speedFx)*agility),dt*((16+7*speedFx)*agility));
+ let delta=to*2.7-lane,agility=form===4?1.29:1,limit=dt*(22+8*speedFx)*agility;
+ lane+=clamp(delta*(1-exp(-(26+8*speedFx)*agility*dt)),-limit,limit);
  lean=mix(lean,clamp(delta*.23+(heading(travel+6)-heading(travel-3))*1.25,-.36,.36),1-exp(-19*dt));steer=lean*.48+.011;
  action(dt);
  travel+=dt*v;frontTurn=travel/R;pathAngle=travel/radius;
@@ -295,18 +298,18 @@ function tick(dt){
 }
 let cueClass='';
 function hud(){powerHUD();
- $('#hearts').textContent='♥'.repeat(life)+'♡'.repeat(3-life);
- $('#coins').textContent='ϟ '+coins;$('#shield').textContent=shield?'盾 '+Math.ceil(shieldTime)+'s':charge+'/5';
- $('#stats').classList.toggle('ready',shield);
- $('#stage').textContent=stage===3?'∞  '+zones[zone][0]:'0'+(stage+1)+'  '+levels[stage];
- $('#distance').textContent=stage===3?floor(travel)+' m':max(0,Math.ceil(lengthM-travel))+' m';
- $('#fill').style.width=100*(stage===3?travel%500/500:clamp(travel/lengthM))+'%';
- $('#msg').textContent=notice||(clock<until?tip:'');$('#msg').className=notice?cueClass:'';
- $('#guide').hidden=clock>=guideTime;
- $('#km').textContent=Math.round(v*3.6);
- $('#score').textContent=points+' 分';$('#combo').textContent=combo>1?combo+' 连击':'';
+ label('#hearts','♥'.repeat(life)+'♡'.repeat(3-life));
+ label('#coins','ϟ '+coins);label('#shield',shield?'盾 '+Math.ceil(shieldTime)+'s':charge+'/5');
+ el('#stats').classList.toggle('ready',shield);
+ label('#stage',stage===3?'∞  '+zones[zone][0]:'0'+(stage+1)+'  '+levels[stage]);
+ label('#distance',stage===3?floor(travel)+' m':max(0,Math.ceil(lengthM-travel))+' m');
+ el('#fill').style.transform='scaleX('+(stage===3?travel%500/500:clamp(travel/lengthM)).toFixed(3)+')';
+ label('#msg',notice||(clock<until?tip:''));let tag=notice?cueClass:'';if(el('#msg').className!==tag)el('#msg').className=tag;
+ show('#guide',clock<guideTime);
+ label('#km',Math.round(v*3.6));
+ label('#score',points+' 分');label('#combo',combo>1?combo+' 连击':'');
  for(let [name,remaining,label] of [['mag',magnet,'磁铁'],['turbo',boost,'冲刺 ×2'],['protect',inv,'保护']]){
-  let e=$('#'+name);e.hidden=remaining<=0;if(remaining>0)e.textContent=label+' '+(Math.ceil(remaining*10)/10).toFixed(1)+'s'
+  let id='#'+name;show(id,remaining>0);if(remaining>0){let s=label+' '+(Math.ceil(remaining*10)/10).toFixed(1)+'s';if(el(id).textContent!==s)el(id).textContent=s}
  }
 }
 function style(){$('#identity').textContent=abilities[form][1];
@@ -320,21 +323,24 @@ $('#style').onclick=()=>{form=(form+1)%5;style();sfx('coin',form+1)};
 $('#start').onclick=$('#again').onclick=start;$('#pause').onclick=()=>{if(state==='play')panel('pause')};$('#back').onclick=menu;
 $('#next').onclick=()=>{if(state==='pause')return resume();if(state==='win')stage++;start()};
 canvas.onpointerdown=e=>{
- if(state!=='play'||!e.isPrimary)return;
- closeWheel();gesture={x:e.clientX,y:e.clientY,id:e.pointerId,dir:null};canvas.setPointerCapture(e.pointerId)
+ if(state!=='play'||e.button!==0)return;
+ swipes.set(e.pointerId,{x:e.clientX,y:e.clientY,dir:null,lim:clamp(min(innerWidth,innerHeight)*.029,10,15)});
+ canvas.setPointerCapture(e.pointerId)
 };
 function swipe(e){
- if(!gesture||e.pointerId!==gesture.id)return;
- let x=e.clientX-gesture.x,y=e.clientY-gesture.y,dx=abs(x),dy=abs(y),lim=clamp(min(innerWidth,innerHeight)*.047,14,25);
- if(max(dx,dy)<lim||max(dx,dy)<min(dx,dy)*1.19&&max(dx,dy)<lim*1.7)return;
+ let g=swipes.get(e.pointerId);if(!g||state!=='play')return;
+ let x=e.clientX-g.x,y=e.clientY-g.y,dx=abs(x),dy=abs(y),lim=g.lim*(g.dir===null?1:1.38);
+ if(max(dx,dy)<lim||max(dx,dy)<min(dx,dy)*1.16&&max(dx,dy)<lim*1.65)return;
  let dir=dx>dy?Math.sign(x):(y<0?0:2);
- if(dir===gesture.dir){gesture.x=e.clientX;gesture.y=e.clientY;return}
- if(gesture.dir!=null&&max(dx,dy)<lim*1.22)return;
- input(dir);gesture={x:e.clientX,y:e.clientY,id:e.pointerId,dir}
+ if(dir!==g.dir)input(dir);
+ g.x=e.clientX;g.y=e.clientY;g.dir=dir
 }
-canvas.onpointermove=swipe;
-canvas.onpointerup=e=>{swipe(e);if(gesture?.id===e.pointerId)gesture=null};
-canvas.onlostpointercapture=canvas.onpointercancel=e=>{if(e.pointerId===gesture?.id)gesture=null};
+canvas.onpointermove=e=>{
+ const points=e.getCoalescedEvents?.();
+ if(points?.length)for(const p of points)swipe(p);else swipe(e)
+};
+canvas.onpointerup=e=>{swipe(e);swipes.delete(e.pointerId)};
+canvas.onlostpointercapture=canvas.onpointercancel=e=>swipes.delete(e.pointerId);
 canvas.oncontextmenu=e=>e.preventDefault();
 addEventListener('keydown',e=>{
  if(e.repeat)return;
@@ -353,7 +359,7 @@ let prev=0,warmStart=0,frameCost=0,frameCount=0,lastOrientation=innerWidth>inner
 addEventListener('resize',()=>{
  let orientation=innerWidth>innerHeight;
  if(lastOrientation!==orientation&&state==='play')panel('pause');
- lastOrientation=orientation;gesture=null
+ lastOrientation=orientation
 });
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(state==='play')panel('pause')});
 canvas.addEventListener('webglcontextrestored',()=>location.reload());
@@ -362,8 +368,8 @@ function loop(now){
  if(!forcePaint&&['pause','win','fail'].includes(state)){engineAudio();requestAnimationFrame(loop);return}
  if(state==='play'&&dt>0){
   frameCost+=dt;frameCount++;
-  if(frameCount>=72){
-   let targetQuality=frameCost>2.02?max(.64,resFactor-.12):frameCost<1.30?min(1,resFactor+.045):resFactor;
+  if(frameCount>=36){
+   let targetQuality=frameCost>.82?max(.64,resFactor-.12):frameCost<.65?min(1,resFactor+.035):resFactor;
    if(targetQuality!==resFactor){resFactor=targetQuality;size()}
    frameCost=frameCount=0
   }

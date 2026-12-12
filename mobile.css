@@ -1,7 +1,12 @@
 #identity{font-size:13px;color:#d5f8ff;margin-top:16px}
 #record{margin-top:7px}
+#fill{width:100%;transform-origin:left center}
 #deck{position:fixed;inset:0;pointer-events:none;--base:max(15px,env(safe-area-inset-bottom));--sz:69px}
 #deck button{pointer-events:auto}
+#deck button{touch-action:none;-webkit-touch-callout:none;backdrop-filter:none;transition:none}
+#deck button>*{pointer-events:none}
+#choices button.aim{border-color:#fff5a3;background:#294262;box-shadow:0 0 0 2px #ffda46}
+#deck button:active{transform:none;box-shadow:inset 0 0 12px #ffda46}
 #deck>button{position:absolute;bottom:var(--base);display:grid;justify-items:center;align-content:center;width:var(--sz);height:var(--sz);padding:0;box-shadow:0 4px 18px #091f4266,inset 0 0 12px #94dbff19;border-radius:50%;background:#0d213ce8;border:2px solid #fff8}
 #deck i{font:900 23px/1.1 system-ui;color:var(--accent);font-style:normal}
 #deck b{font-size:11px;margin-top:2px}

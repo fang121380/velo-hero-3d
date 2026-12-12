@@ -67,5 +67,5 @@ function cornerTick(){
  if(!g.alert){g.alert=true;sfx(g.dir<0?'turnLeft':'turnRight')}
  if(g.accepted)steer+=g.dir*.074*smoothUnit(1-(g.x-travel)/14);
  notice=g.accepted?'✓ 已锁定'+(g.dir<0?'左转':'右转'):g.dir<0?'↰ 路口左转 · 左滑':'路口右转 · 右滑 ↱';
- cueClass=g.accepted?'laneCue':'now';closeWheel()
+ cueClass=g.accepted?'laneCue':'now'
 }

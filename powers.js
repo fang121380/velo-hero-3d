@@ -8,7 +8,7 @@ const abilities=[
 let defaultForm=0,cds=[0,0,0,0,0],swapCD=0,shieldTime=0,lightMeter=0,glory=0,smash=0,phase=0,phaseGroup=null,airReady=false,second=false,jumpBase=0,glide=0,flare=0,turnStreak=0,bends=[],lastMed=-100,lag=0;
 function resetAbilities(){
  form=defaultForm;cds.fill(0);swapCD=shieldTime=lightMeter=glory=smash=phase=jumpBase=glide=flare=turnStreak=lag=0;
- bends=[];lastMed=-100;phaseGroup=null;airReady=second=false;closeWheel();$('#deck').hidden=true;style()
+ bends=[];lastMed=-100;phaseGroup=null;queuedGlide=airReady=second=false;closeWheel();$('#deck').hidden=true;style()
 }
 function addLight(n){if(form===2&&!glory)lightMeter=min(100,lightMeter+n)}
 function updateAbilities(dt){
@@ -21,50 +21,87 @@ function updateAbilities(dt){
 function raiseShield(){shield=true;shieldTime=5;burst(1,14);sfx('shield');say('前盾开启 · 5 秒',.75)}
 function useSkill(){
  if(state!=='play'||cds[form]>0)return;
- closeWheel();
  if(form===0){if(shield)return say('前盾已开启');raiseShield()}
  if(form===1){
-  if(drop)return;
-  if(!jumping)launch();
-  glide=.93;say('滑翔 · 下滑可落地')
+  if(drop||crouching){queuedGlide=true;say('俯身结束后滑翔')}
+  else{if(!jumping)launch();glide=.93;say('滑翔 · 下滑可落地')}
  }
  if(form===2){if(lightMeter<100)return say('收集闪电，为光路充能');lightMeter=0;glory=7;say('沿金线骑行 · 额外得分')}
  if(form===3){smash=5;say('突破 · 撞开木箱、路锥与木桩')}
  if(form===4){phase=5;say('穿行 · 可穿过一组普通障碍')}
- cds[form]=abilities[form][2];flare=.38;burst([1,5,3,0,5][form],21);sfx('skill',form)
+ cds[form]=abilities[form][2];flare=.38;burst([1,5,3,0,5][form],15);sfx('skill',form);powerHUD()
 }
 function changeForm(i){
- if(state!=='play'||swapCD>0||form===i)return closeWheel();
- if(form===1){airReady=false;glide=0}
- form=i;swapCD=5;flare=.42;closeWheel();style();burst([1,5,3,0,5][i],21);sfx('transform',i);say(palettes[i][0]+' · '+abilities[i][0],.82);powerHUD()
+ if(state!=='play'||swapCD>0||form===i)return;
+ if(form===1)airReady=false;
+ form=i;swapCD=5;flare=.42;closeWheel();burst([1,5,3,0,5][i],15);sfx('transform',i);say(palettes[i][0]+' · '+abilities[i][0],.82);powerHUD()
 }
-function closeWheel(){$('#choices').hidden=true;$('#switcher').setAttribute('aria-expanded','false')}
+function closeWheel(){clearSelector();$('#choices').hidden=true;$('#switcher').setAttribute('aria-expanded','false')}
+const headsUp=new Map();
+function el(id){
+ if(!headsUp.has(id))headsUp.set(id,$(id));
+ return headsUp.get(id)
+}
+function label(id,value){
+ const e=el(id),s=String(value);if(e.textContent!==s)e.textContent=s
+}
+function show(id,visible){const e=el(id);if(e.hidden===visible)e.hidden=!visible}
+let lastForm=-1,lastProgress=-1;
 function powerHUD(){
  let [name,desc,total,color,icon]=abilities[form],wait=cds[form],lit=form===2&&lightMeter<100;
- let deck=$('#deck');deck.hidden=state!=='play';
- deck.style.setProperty('--accent',color);
- $('#skill i').textContent=wait?Math.ceil(wait)+'s':lit?floor(lightMeter)+'%':icon;
- $('#skill b').textContent=name;
- $('#skill').style.setProperty('--fill',(wait?1-wait/total:lit?lightMeter/100:1)*360+'deg');
- $('#switcher i').textContent=swapCD?Math.ceil(swapCD)+'s':'⇄';
- $('#switcher b').textContent=palettes[form][0];
- $('#switcher').disabled=swapCD>0;
- $('#skill').disabled=wait>0||lit||(form===0&&shield);
- $('#skill').setAttribute('aria-label',desc);
+ show('#deck',state==='play');
+ let skill=el('#skill'),toggle=el('#switcher'),locked=wait>0||lit||(form===0&&shield);
+ if(lastForm!==form){
+  lastForm=form;el('#deck').style.setProperty('--accent',color);
+  label('#skill b',name);label('#switcher b',palettes[form][0]);skill.setAttribute('aria-label',desc)
+ }
+ label('#skill i',wait?Math.ceil(wait)+'s':lit?floor(lightMeter)+'%':icon);
+ let progress=Math.round((wait?1-wait/total:lit?lightMeter/100:1)*360);
+ if(progress!==lastProgress){skill.style.setProperty('--fill',progress+'deg');lastProgress=progress}
+ label('#switcher i',swapCD?Math.ceil(swapCD)+'s':'⇄');
+ if(toggle.disabled!==(swapCD>0))toggle.disabled=swapCD>0;
+ if(skill.disabled!==locked)skill.disabled=locked;
  let status=glory?'光路 '+glory.toFixed(1)+'s':smash?'突破 '+smash.toFixed(1)+'s':phase?'穿行 '+phase.toFixed(1)+'s':glide?'滑翔':form===1&&airReady?'可二段跳':form===2?'光能 '+floor(lightMeter)+'%':'';
- $('#powerStatus').hidden=!status;$('#powerStatus').textContent=status;
- if(notice&&cueClass.startsWith('now'))closeWheel()
+ show('#powerStatus',!!status);label('#powerStatus',status);
 }
 for(let i=0;i<5;i++){
  const b=document.createElement('button');b.innerHTML='<i style="color:'+abilities[i][3]+'">'+abilities[i][4]+'</i> '+palettes[i][0]+' <small>'+abilities[i][0]+'</small>';
- b.onclick=()=>changeForm(i);$('#choices').appendChild(b)
+ b.dataset.form=i;pressNow(b,()=>changeForm(i));$('#choices').appendChild(b)
 }
-$('#switcher').onclick=()=>{
- if(state!=='play'||swapCD||atCorner()||notice&&cueClass.startsWith('now'))return;
+function pressNow(button,activate){
+ button.addEventListener('pointerdown',e=>{
+  if(e.button!==0||state!=='play'||button.disabled)return;
+  e.preventDefault();activate(e)
+ });
+ button.addEventListener('click',e=>{if(e.detail===0&&!e.pointerType)activate()});
+ button.oncontextmenu=e=>e.preventDefault()
+}
+let selectorTouch=null,hoverChoice=null,queuedGlide=false;
+function clearSelector(){
+ hoverChoice?.classList.remove('aim');hoverChoice=null;selectorTouch=null
+}
+const selector=$('#switcher');
+pressNow(selector,e=>{
+ if(state!=='play'||swapCD)return;
  guideTime=0;let w=$('#choices');w.hidden=!w.hidden;$('#switcher').setAttribute('aria-expanded',String(!w.hidden));
  $$('#choices button').forEach((b,i)=>{b.hidden=i===form;b.querySelector('small').textContent=cds[i]?Math.ceil(cds[i])+'s':abilities[i][0]})
+ clearSelector();
+ if(e&&!w.hidden){selectorTouch=e.pointerId;selector.setPointerCapture(e.pointerId)}
+});
+function trackChoice(e){
+ if(e.pointerId!==selectorTouch||$('#choices').hidden)return;
+ let choice=document.elementFromPoint(e.clientX,e.clientY)?.closest('#choices button');
+ if(choice!==hoverChoice){hoverChoice?.classList.remove('aim');hoverChoice=choice;choice?.classList.add('aim')}
+}
+selector.onpointermove=trackChoice;
+selector.onpointerup=e=>{
+ if(e.pointerId!==selectorTouch)return;
+ trackChoice(e);
+ if(hoverChoice&&!$('#choices').hidden)changeForm(+hoverChoice.dataset.form);
+ clearSelector()
 };
-$('#skill').onclick=useSkill;
+selector.onpointercancel=selector.onlostpointercapture=e=>{if(e.pointerId===selectorTouch)clearSelector()};
+pressNow($('#skill'),useSkill);
 function tryPower(e){
  if(phaseGroup===e.group)return true;
  if(smash&&['wall','cone','log','crate'].includes(e.type)){

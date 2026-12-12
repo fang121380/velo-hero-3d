@@ -1,22 +1,25 @@
 function clip(id){
- if(!decoded.has(id))decoded.set(id,audio.decodeAudioData(Uint8Array.from(atob(clips[id]),c=>c.charCodeAt(0)).buffer));
+ if(!decoded.has(id)){
+  let bytes;
+  if(Uint8Array.fromBase64)bytes=Uint8Array.fromBase64(clips[id]);
+  else{let raw=atob(clips[id]);bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)}
+  decoded.set(id,audio.decodeAudioData(bytes.buffer))
+ }
  return decoded.get(id)
 }
-let takeID=0,lastLine=-9,lineNode,softUntil=0;
-function lowerFor(seconds){softUntil=max(softUntil,audio.currentTime+seconds)}
+let takeID=0,lastLine=-9,lineNode;
 function playTake(id,value){
  const t=audio.currentTime;
  if(id==='turnLeft'||id==='turnRight'){
   let dir=id==='turnLeft'?-1:1;
   sweep(2700,600,.31,.23,0,.9,dir*.84);
-  for(let j=0;j<2;j++)ping(dir<0?622:784,dir<0?466:988,.19,.13,j*.112,'triangle');lowerFor(.65)
+  for(let j=0;j<2;j++)ping(dir<0?622:784,dir<0?466:988,.19,.13,j*.112,'triangle')
  }
- if(id==='warnUp'||id==='warnLow')lowerFor(.5);
  if(id==='transform'||id==='skill'){sweep(270,3400,.46,.26);chord([392,494,587,784].map(f=>f*(1+value*.083)),.053,.065)}
  if(id==='double'){sweep(500,3000,.36,.23);ping(370,945,.25,.096,0,'triangle')}
- if(['pause','start','finish','record','fail'].includes(id)){takeID++;if(lineNode){lineNode.stop();lineNode=null}voiceUntil=softUntil=0;lastLine=-9}
+ if(['pause','start','finish','record','fail'].includes(id)){takeID++;if(lineNode){lineNode.stop();lineNode=null}voiceUntil=0;lastLine=-9}
  let take;
- if(id==='start'){[0,1,3].forEach(k=>clip(k).catch(()=>{}));take=[1,12.13,.53,.58]}
+ if(id==='start')[0,1,3].forEach(k=>clip(k).catch(()=>{}));
  if(id==='jump')take=[1,2.21,.59,1.05];
  if(id==='double')take=[1,5.58,.58,1.15];
  if(id==='combo')take=[1,7.96,.71,.95];
@@ -38,16 +41,15 @@ function playTake(id,value){
   lineNode=s;s.buffer=buffer;s.connect(a);
   a.gain.setValueAtTime(0,now);a.gain.linearRampToValueAtTime(gain,now+.014);
   a.gain.setValueAtTime(gain,now+duration-min(.16,duration*.18));a.gain.linearRampToValueAtTime(0,now+duration);
-  s.start(now,start,duration);lowerFor(duration)
+  s.start(now,start,duration)
  }).catch(()=>{})
 }
 let cueLoading=false;
 function syncMusic(){
  let t=audio.currentTime;
  let mode=state==='home'?'menu':state==='win'||state==='fail'?'end':'race';
- let ducked=t<softUntil;
- let gain=(+$('#bgvol').value/100)**1.35*(ducked?.132:mode==='end'?.21:mode==='menu'?.39:.61);
- steerGain(musicBus,gain,ducked?.026:.23);
+ let gain=(+$('#bgvol').value/100)**1.35*(mode==='menu'?.39:.61);
+ if(Math.abs(musicBus.gain.value-gain)>.0001)steerGain(musicBus,gain,.06);
  if(mode!==trackName&&!cueLoading){
   trackName=mode;
   if(trackNode){let old=trackNode;steerGain(old.g,0,.19);old.s.stop(t+1);trackNode=null}
@@ -59,5 +61,4 @@ function syncMusic(){
    s.connect(g);s.start(0,mode==='menu'?1.48:0);steerGain(g,.52,.23);trackNode={s,g}
   }).catch(()=>{}).finally(()=>cueLoading=false)
  }
- if(trackNode)trackNode.s.playbackRate.setTargetAtTime(mode==='menu'?1:life===1?1.045:1+musicTier*.016,t,1.2)
 }

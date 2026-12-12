@@ -37,7 +37,16 @@ sub('if(!pass&&abs(i)>1','if(state==="home"&&!pass&&abs(i)>1');
 sub("if(state==='home'||area<2||area===6)draw(foliage[j])\n  }","if(state==='home'||((area<2||area===6)&&!bends.some(g=>abs(g.x-(center+i+.5)*T*radius/count)<10)))draw(foliage[j])\n  }deform(false);");
 sub('for(let i=0;i<28;i++)under(place(T*i/28,rn(38,72))','});const inland=batch(()=>{for(let i=0;i<28;i++)under(place(T*i/28,rn(38,72))');
 sub('draw(distanceScene);','if(state==="home"){draw(distanceScene);draw(inland)}else draw(distanceScene,scale(1.12,1,1.12));');
-sub("if(i%6==4)tree","if(i%6==4)tree");
+// Reduce per-frame allocations in the moving mesh and shadow pass on mobile.
+sub('let data=[],idx=[],B=I;', 'let data=[],idx=[],B=I;const mobileGPU=matchMedia("(pointer:coarse)").matches;');
+sub('hose(path,t=>curve(rad.map(x=>[x]),t)[0],white,arm?21:22,32,40,arm?Y:X)', 'const widths=rad.map(x=>[x]);let small=mobileGPU&&state!=="home";hose(path,t=>curve(widths,t)[0],white,arm?21:22,small?16:32,small?24:40,arm?Y:X)');
+sub('cyl(add(p,[0,0,-.005]),add(p,[0,0,.005]),.00325,0x525a63,1,6);p=q','if(!mobileGPU||state==="home")cyl(add(p,[0,0,-.005]),add(p,[0,0,.005]),.00325,0x525a63,1,6);p=q');
+sub('1536,1536','shadowSide,shadowSide');
+sub('const sm=gl.createTexture()', 'const shadowSide=matchMedia("(pointer:coarse)").matches?1024:1536;const sm=gl.createTexture()');
+sub('vec2(.65/1536.,.31/1536.)','vec2(.65,.31)/vec2(textureSize(shadow,0))');
+sub('for(let i=pass?-2:', 'for(let i=pass?-1:');
+sub('i<=(pass?2:9)', 'i<=(pass?1:9)');
+sub('let scale=min(devicePixelRatio,1.6,sqrt(1890000/(innerWidth*innerHeight)))','let scale=min(devicePixelRatio,mobileGPU?1.5:1.6,sqrt((mobileGPU?1430000:1890000)/(innerWidth*innerHeight)))');
 sub('mm(bike,m),wire)\n}', 'mm(bike,m),wire);suitFX(bike)\n}');
 sub('if(shield)draw(shieldMesh,M(place(pathAngle,lane),tr(0,height+.074*sin(clock*5),0),ry(clock*2)));','');
 sub('base:place(pathAngle,lane)','base:travel,z:lane');sub('M(b.base,tr(b.dx','M(onRoad(b.base,b.z),tr(b.dx');

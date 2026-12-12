@@ -25,8 +25,12 @@ await wait(120);assert(await ev('signal()>.0002'));
 await tap('#mute');await wait(190);assert(await ev('master.gain.value<.001'));await tap('#mute');
 await ev("panel('pause')");await wait(350);assert(await ev("signal()<.0008"));await tap('#next');await wait(280);assert(await ev("signal()>.001"));
 await ev("window.voices=audio.createAnalyser();soundBus.connect(voices);voiceUntil=0;lastLine=-10;playTake('crash')");await wait(250);
-assert(await ev('lineNode.buffer.duration>43&&lineNode.buffer.duration<44&&softUntil>audio.currentTime'));
-console.log('music, ducking, mute and pause verified');
+assert(await ev('lineNode.buffer.duration>40&&lineNode.buffer.duration<41'));
+assert(await ev('Promise.all([0,1,2,3].map(k=>clip(k).then(b=>b.duration<[41,11.5,61,18][k]))).then(a=>a.every(Boolean))'));
+await ev("window.steadyGain=musicBus.gain.value;window.sameTrack=trackNode.s;for(let k of ['turnLeft','warnUp','shield','skill','jump','crash'])sfx(k);life=1;");
+await wait(230);
+assert(await ev('Math.abs(musicBus.gain.value-steadyGain)<.002&&trackNode.s===sameTrack&&trackNode.s.playbackRate.value===1'));
+console.log('music independence, trimmed audio, mute and pause verified');
 for(let [width,height] of [[320,568],[844,390],[768,1024],[1024,768]]){
  await p.setViewportSize({width,height});await wait(160);await ev('menu()');await tap('#start');await wait(110);
  await swipe(-85,0);assert(await ev('to===-1'));await tap('#switcher');await tap('#choices button:nth-child(4)');await tap('#skill');assert(await ev('smash>0'));
