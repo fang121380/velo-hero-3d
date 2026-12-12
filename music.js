@@ -7,7 +7,11 @@ function clip(id){
  }
  return decoded.get(id)
 }
-let takeID=0,lastLine=-9,lineNode;
+let takeID=0,lineNode=null;
+function stopTake(){
+ takeID++;voiceUntil=0;
+ if(lineNode){lineNode.stop();lineNode=null}
+}
 function playTake(id,value){
  const t=audio.currentTime;
  if(id==='turnLeft'||id==='turnRight'){
@@ -17,21 +21,25 @@ function playTake(id,value){
  }
  if(id==='transform'||id==='skill'){sweep(270,3400,.46,.26);chord([392,494,587,784].map(f=>f*(1+value*.083)),.053,.065)}
  if(id==='double'){sweep(500,3000,.36,.23);ping(370,945,.25,.096,0,'triangle')}
- if(['pause','start','finish','record','fail'].includes(id)){takeID++;if(lineNode){lineNode.stop();lineNode=null}voiceUntil=0;lastLine=-9}
+ if(['pause','finish','record','fail'].includes(id))stopTake();
  let take;
  if(id==='start')[0,1,3].forEach(k=>clip(k).catch(()=>{}));
  if(['jump','double','duck','drop'].includes(id)&&t>=voiceUntil)take=[3,2.06,.82,.21];
  if(id==='transform'||id==='skill')take=[1,2.17,.78,1.25];
- if((id==='fail'||id==='record')&&!life)take=[0,0,1.59,.53];
+ if((id==='fail'||id==='record')&&!life)take=[0,0,null,.53];
  if(!take)return;
  if(lineNode){lineNode.stop();lineNode=null}
  let [k,start,duration,gain]=take;
- let token=++takeID;voiceUntil=t+duration+.16;
- if(k===0)lastLine=t;
+ let token=++takeID;voiceUntil=duration===null?Infinity:t+duration+.16;
  clip(k).then(buffer=>{
   if(token!==takeID||muted||state==='pause')return;
   let s=audio.createBufferSource(),a=gainNode(soundBus,0),now=audio.currentTime;
   lineNode=s;s.buffer=buffer;s.connect(a);
+  s.onended=()=>{if(lineNode===s)lineNode=null};
+  if(duration===null){
+   voiceUntil=now+buffer.duration;
+   a.gain.value=gain;s.start(now);return
+  }
   a.gain.setValueAtTime(0,now);a.gain.linearRampToValueAtTime(gain,now+.014);
   a.gain.setValueAtTime(gain,now+duration-min(.16,duration*.18));a.gain.linearRampToValueAtTime(0,now+duration);
   s.start(now,start,duration)

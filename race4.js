@@ -112,6 +112,7 @@ function course(shadow){
 }
 function say(s,t=1){tip=s;until=clock+t}
 function clearEffects(){
+ stopTake();
  boost=magnet=shock=kick=tremor=rush=damage=combo=longest=elapsed=duck=drop=buffer=crouching=perfect=speedFx=rebound=zone=sector=topSpeed=0;
  resetAbilities();bits=[];noticed.clear();shield=newRecord=false;warmStart=0;swipes.clear();notice=tip='';until=guideTime=0;
  $('#guide').hidden=true;$('#hit').getAnimations?.().forEach(x=>x.cancel());applyVolume()
