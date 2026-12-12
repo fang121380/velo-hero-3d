@@ -28,3 +28,4 @@
 @media(max-width:365px){#panel p{font-size:13px}#msg{max-width:94vw;font-size:13px}}
 body:has(#choices:not([hidden])) #buffs{visibility:hidden}
 
+#hearts .half{background:linear-gradient(90deg,#ff6564 48%,#ffffff45 49%);background-clip:text;-webkit-background-clip:text;color:transparent}

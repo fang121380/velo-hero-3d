@@ -29,12 +29,12 @@ sub('let road=place(a,lane*(.48+.22*speedFx))','let road=onRoad(travel,lane*(.48
 sub('4.9,.66,.33','4.9,.37,0');sub('4.1,1.29,.28','4.1,1.29,0');
 sub('min(2.37,aspect*1.48)','min(2.05,aspect*1.48)');
 sub('color=vec4(outc,opacity);','if(opacity<.99)outc+=.25*vec3(.17,.88,1.)*pow(.5+.5*cos(26.*w.y-8.*time),6.);color=vec4(outc,opacity);');
-sub('[-5.6,3.26+height*.14,0]','[-6.55,3.35+height*.22,0]');
-sub('targetPos[1]+=.27*speedFx;','targetPos[1]+=.27*speedFx+.24*height;');
+sub('[-5.6,3.26+height*.14,0]','[-6.55,3.35+height*.42,0]');
+sub('targetPos[1]+=.27*speedFx;','targetPos[1]+=.27*speedFx+.45*height;');
 sub('[0,0,.87*speedFx]','[0,0,clamp((heading(travel+21)-heading(travel))*2.85,-.84,.84)]');
 sub('function nearby(pass){','function nearby(pass){deform(state!=="home");');
 sub('if(!pass&&abs(i)>1','if(state==="home"&&!pass&&abs(i)>1');
-sub("if(state==='home'||area<2||area===6)draw(foliage[j])\n  }","if(state==='home'||((area<2||area===6)&&!bends.some(g=>abs(g.x-(center+i+.5)*T*radius/count)<10)))draw(foliage[j])\n  }deform(false);");
+sub("if(state==='home'||area<2||area===6)draw(foliage[j])\n  }","if(state==='home'?stage===0:((area<2||area===6)&&!bends.some(g=>abs(g.x-(center+i+.5)*T*radius/count)<10)))draw(foliage[j])\n  }deform(false);");
 sub('for(let i=0;i<28;i++)under(place(T*i/28,rn(38,72))','});const inland=batch(()=>{for(let i=0;i<28;i++)under(place(T*i/28,rn(38,72))');
 sub('draw(distanceScene);','if(state==="home"){draw(distanceScene);draw(inland)}else draw(distanceScene,scale(1.12,1,1.12));');
 // Reduce per-frame allocations in the moving mesh and shadow pass on mobile.
@@ -50,7 +50,7 @@ sub('let scale=min(devicePixelRatio,1.6,sqrt(1890000/(innerWidth*innerHeight)))'
 sub('mm(bike,m),wire)\n}', 'mm(bike,m),wire);suitFX(bike)\n}');
 sub('if(shield)draw(shieldMesh,M(place(pathAngle,lane),tr(0,height+.074*sin(clock*5),0),ry(clock*2)));','');
 sub('base:place(pathAngle,lane)','base:travel,z:lane');sub('M(b.base,tr(b.dx','M(onRoad(b.base,b.z),tr(b.dx');
-sub('rz(-.066-.925*duck','rz(-.066-(state==="home"?0:[0,-.036,.02,.057,.102][form])-.925*duck');
+sub('rz(-.066-.925*duck','rz(-.066-[0,-.036,.02,.057,.102][form]-.925*duck');
 sub('aspect*(innerHeight<660?5.16:5.75)','aspect*(innerHeight<660?4.68:5.75)');
 let bank=fs.readdirSync('audio').sort().map(f=>fs.readFileSync('audio/'+f).toString('base64'));
 let sound=read('sounds.js').replace(/const soundtrack=[^\n]+\nconst dialogue=[^\n]+/,'const clips='+JSON.stringify(bank)+';').replace('if(dialogue[id]?.length)speak(id);','playTake(id,value);').replace(/function decodeClip[\s\S]+?function engineAudio/,read('music.js')+'\nfunction engineAudio').replace(/if\(!muted\)musicChange[^\n]+/,'if(!muted)syncMusic()').replace('document.hidden?0:.86','document.hidden?0:.86').replace('if(state===\'pause\'||document.hidden){steerGain(musicBus,0);return}',"if(state==='pause'||document.hidden){steerGain(musicBus,0);return}");

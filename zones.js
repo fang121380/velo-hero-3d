@@ -43,9 +43,9 @@ const arch=batch(()=>{
  }
  for(let h of [7.2,10.8])box([0,h,0],[.75,.65,10.5],0xbd331c,1)
 });
-const zoneModels=zones.map((_,i)=>batch(()=>{
+function zoneMesh(i,previewOnly=false){return batch(()=>{
  let glow=[0xffc744,0x86ffa9,0xffba42,0xff7554,0x39cdff,0xf142ea,0x6cafff][i];
- for(let s of sides){
+ for(let s of previewOnly?[-1]:sides){
   let z=4.65*s;
   if(i===0){
    cyl([0,0,z],[0,3.3,z],.045,0x1f535f,1,8);
@@ -81,7 +81,17 @@ const zoneModels=zones.map((_,i)=>batch(()=>{
   for(let s of sides)box([0,6.74,2.73*s],[8,.076,.28],0xb7eaff,15)
  }
  if(i===5)for(let s of sides)cyl([0,5.4,4.66*s],[0,7,3*s],.09,glow,15)
-}));
+})}
+const zoneModels=zones.map((_,i)=>zoneMesh(i));
+const menuModels=[0,2,5,6].map(i=>zoneMesh(i,true));
+const cables=batch(()=>{
+ for(let x of [-10,10])box([x,5,-5.1],[.54,10,.54],0xca4327,1);
+ for(let x=-10;x<10;x++){
+  const point=u=>[u,2.8+.069*u*u,-5.1];
+  cyl(point(x),point(x+1),.097,0xe6522a,1,8);
+  if(x%2===0)cyl([x,.5,-5.1],point(x),.046,0xffbf66,1,6)
+ }
+});
 function landscape(shadow){
  let n=floor(travel/10);
  for(let j=max(0,n-1);j<=n+(shadow?1:10);j++){
@@ -95,7 +105,7 @@ const fxCanvas=$('#fx'),paint=fxCanvas.getContext('2d');
 function motionOverlay(){
  let w=innerWidth,h=innerHeight;
  if(fxCanvas.width!==w||fxCanvas.height!==h){fxCanvas.width=w;fxCanvas.height=h}
- paint.clearRect(0,0,w,h);if(state==='home')return;
+ paint.clearRect(0,0,w,h);
  let intensity=clamp(speedFx*.83+rush*.78),rain=zone===5,snow=zone===6;
  paint.lineCap='round';
  if(intensity>.023){
@@ -113,5 +123,13 @@ function motionOverlay(){
    if(snow)x+=sin(j+clock*.72)*21;
    paint.moveTo(x,y);paint.lineTo(x+(rain?3:1),y+(rain?13:1))
   }paint.stroke()
+ }
+}
+function preview(shadow){
+ let delta=travel%10;
+ for(let i=shadow?-1:-7;i<=1;i++){
+  let x=i*10-delta,p=place(pathAngle+x/radius);
+  if(zone===2&&(floor(travel/10)+i)%2===0)draw(cables,p);
+  draw(menuModels[stage],p)
  }
 }

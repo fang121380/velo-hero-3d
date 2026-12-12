@@ -24,7 +24,7 @@ await ev("window.meter=audio.createAnalyser();musicBus.connect(meter);window.sig
 await wait(120);assert(await ev('signal()>.0002'));
 await tap('#mute');await wait(190);assert(await ev('master.gain.value<.001'));await tap('#mute');
 await ev("panel('pause')");await wait(350);assert(await ev("signal()<.0008"));await tap('#next');await wait(280);assert(await ev("signal()>.001"));
-await ev("window.voices=audio.createAnalyser();soundBus.connect(voices);voiceUntil=0;lastLine=-10;playTake('crash')");await wait(250);
+await ev("window.voices=audio.createAnalyser();soundBus.connect(voices);life=0;playTake('fail');life=3");await wait(250);
 assert(await ev('lineNode.buffer.duration>40&&lineNode.buffer.duration<41'));
 assert(await ev('Promise.all([0,1,2,3].map(k=>clip(k).then(b=>b.duration<[41,11.5,61,18][k]))).then(a=>a.every(Boolean))'));
 await ev("window.steadyGain=musicBus.gain.value;window.sameTrack=trackNode.s;for(let k of ['turnLeft','warnUp','shield','skill','jump','crash'])sfx(k);life=1;");

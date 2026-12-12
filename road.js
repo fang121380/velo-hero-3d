@@ -59,13 +59,13 @@ function cornerTick(){
  for(let g of bends){
   if(g.done||travel<g.x)continue;
   g.done=true;
-  if(g.accepted){turnStreak++;points+=100+min(turnStreak,5)*25;addLight(13);say('完美转弯 ×'+turnStreak,.81);sfx('perfect')}
-  else{turnStreak=combo=0;damage=1.29;v*=.73;say('错过路口 · 自动纠偏',1);sfx('duck')}
+  if(g.accepted||glory){turnStreak++;if(glory)points+=250;points+=100+min(turnStreak,5)*25;addLight(13);say('完美转弯 ×'+turnStreak,.81);sfx('perfect')}
+  else{turnStreak=combo=0;damage=form===3?.38:1.29;v*=form===3?.95:.73;if(teaching)say('错过路口 · 自动纠偏',1);sfx('skid')}
  }
  let g=atCorner();
  if(!g)return;
  if(!g.alert){g.alert=true;sfx(g.dir<0?'turnLeft':'turnRight')}
  if(g.accepted)steer+=g.dir*.074*smoothUnit(1-(g.x-travel)/14);
- notice=g.accepted?'✓ 已锁定'+(g.dir<0?'左转':'右转'):g.dir<0?'↰ 路口左转 · 左滑':'路口右转 · 右滑 ↱';
+ notice=!teaching?(g.accepted?'✓':g.dir<0?'↰':'↱'):g.accepted?'✓ 已锁定'+(g.dir<0?'左转':'右转'):g.dir<0?'↰ 路口左转 · 左滑':'路口右转 · 右滑 ↱';
  cueClass=g.accepted?'laneCue':'now'
 }

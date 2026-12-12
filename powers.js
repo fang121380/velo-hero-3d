@@ -1,21 +1,25 @@
 const abilities=[
  ['能量护罩','连击额外得分 · 展开 5 秒前盾',24,'#73edff','⬡'],
- ['滞空滑翔','空中再上滑二段跳 · 技能延长滞空',20,'#c39aff','⇈'],
- ['闪耀之路','收集光能 · 满能开启 7 秒金色高分路线',22,'#ffdc5a','✦'],
- ['强力突破','受撞减速更轻 · 5 秒撞开可破坏障碍',25,'#ff7357','»'],
+ ['滞空滑翔','轻盈二段跳 · 滑翔滞空 2 秒',20,'#c39aff','⇈'],
+ ['闪耀领域','吸附闪电蓄能 · 7 秒全道吸附与无敌',22,'#ffdc5a','✦'],
+ ['烈焰火球','常驻抗减速 · 每 5 秒减半一次伤害 · 火球清场',25,'#ff7357','»'],
  ['暗影穿行','换道更快、预警更早 · 穿过一组普通障碍',27,'#c9caff','◈']
 ];
 let defaultForm=0,cds=[0,0,0,0,0],swapCD=0,shieldTime=0,lightMeter=0,glory=0,smash=0,phase=0,phaseGroup=null,airReady=false,second=false,jumpBase=0,glide=0,flare=0,turnStreak=0,bends=[],lastMed=-100,lag=0;
+let halfCD=0,fireStart=0,fireLane=0,lightRush=0,airy=false;
 function resetAbilities(){
+ halfCD=lightRush=fireStart=fireLane=0;airy=false;
  form=defaultForm;cds.fill(0);swapCD=shieldTime=lightMeter=glory=smash=phase=jumpBase=glide=flare=turnStreak=lag=0;
  bends=[];lastMed=-100;phaseGroup=null;queuedGlide=airReady=second=false;closeWheel();$('#deck').hidden=true;style()
 }
-function addLight(n){if(form===2&&!glory)lightMeter=min(100,lightMeter+n)}
+function addLight(n){if(form!==2||glory||lightMeter>=100)return;let old=lightMeter;lightMeter=min(100,lightMeter+n);if(floor(old/25)<floor(lightMeter/25)){lightRush=1.3;burst(3,8)}}
 function updateAbilities(dt){
+ halfCD=max(0,halfCD-dt);lightRush=max(0,lightRush-dt);
+ let firing=smash>0;
  for(let i=0;i<5;i++)cds[i]=max(0,cds[i]-dt);
  swapCD=max(0,swapCD-dt);shieldTime=max(0,shieldTime-dt);shield=shieldTime>0;
  glory=max(0,glory-dt);phase=max(0,phase-dt);smash=max(0,smash-dt);flare=max(0,flare-dt);lag=max(0,lag-dt);
- glide=max(0,glide-dt);addLight(dt*2.8);
+ glide=max(0,glide-dt);addLight(dt*4);if(firing)burnRoad();
  if(phaseGroup&&travel>phaseGroup.x+3)phaseGroup=null
 }
 function raiseShield(){shield=true;shieldTime=5;burst(1,14);sfx('shield');say('前盾开启 · 5 秒',.75)}
@@ -24,16 +28,16 @@ function useSkill(){
  if(form===0){if(shield)return say('前盾已开启');raiseShield()}
  if(form===1){
   if(drop||crouching){queuedGlide=true;say('俯身结束后滑翔')}
-  else{if(!jumping)launch();glide=.93;say('滑翔 · 下滑可落地')}
+  else{if(!jumping)launch(true);beginGlide()}
  }
- if(form===2){if(lightMeter<100)return say('收集闪电，为光路充能');lightMeter=0;glory=7;say('沿金线骑行 · 额外得分')}
- if(form===3){smash=5;say('突破 · 撞开木箱、路锥与木桩')}
+ if(form===2){if(lightMeter<100)return say('收集闪电，为光路充能');lightMeter=0;glory=7;damage=lag=0;say('闪耀领域 · 无敌 7 秒')}
+ if(form===3){smash=.52;fireStart=travel;fireLane=lane;burnRoad();sfx('fire');say('烈焰火球 · 全道清障')}
  if(form===4){phase=5;say('穿行 · 可穿过一组普通障碍')}
  cds[form]=abilities[form][2];flare=.38;burst([1,5,3,0,5][form],15);sfx('skill',form);powerHUD()
 }
 function changeForm(i){
  if(state!=='play'||swapCD>0||form===i)return;
- if(form===1)airReady=false;
+ airReady=i===1&&!!jumping&&!second&&!drop;
  form=i;swapCD=5;flare=.42;closeWheel();burst([1,5,3,0,5][i],15);sfx('transform',i);say(palettes[i][0]+' · '+abilities[i][0],.82);powerHUD()
 }
 function closeWheel(){clearSelector();$('#choices').hidden=true;$('#switcher').setAttribute('aria-expanded','false')}
@@ -61,7 +65,7 @@ function powerHUD(){
  label('#switcher i',swapCD?Math.ceil(swapCD)+'s':'⇄');
  if(toggle.disabled!==(swapCD>0))toggle.disabled=swapCD>0;
  if(skill.disabled!==locked)skill.disabled=locked;
- let status=glory?'光路 '+glory.toFixed(1)+'s':smash?'突破 '+smash.toFixed(1)+'s':phase?'穿行 '+phase.toFixed(1)+'s':glide?'滑翔':form===1&&airReady?'可二段跳':form===2?'光能 '+floor(lightMeter)+'%':'';
+ let status=glory?'无敌 '+glory.toFixed(1)+'s':smash?'烈焰火球':phase?'穿行 '+phase.toFixed(1)+'s':glide?'滑翔 '+glide.toFixed(1)+'s':form===3?(halfCD?'减伤 '+(Math.ceil(halfCD*10)/10).toFixed(1)+'s':'减伤就绪'):form===1&&airReady?'可二段跳':form===2?'光能 '+floor(lightMeter)+'%':'';
  show('#powerStatus',!!status);label('#powerStatus',status);
 }
 for(let i=0;i<5;i++){
@@ -104,11 +108,9 @@ selector.onpointercancel=selector.onlostpointercapture=e=>{if(e.pointerId===sele
 pressNow($('#skill'),useSkill);
 function tryPower(e){
  if(phaseGroup===e.group)return true;
- if(smash&&['wall','cone','log','crate'].includes(e.type)){
-  e.gone=true;burst(0,13,.5);points+=35;sfx('break');return true
- }
+ if(glory){e.gone=true;burst(3,10);return true}
  if(phase&&!['tall','truck','car','gap'].includes(e.type)){
-  phaseGroup=e.group;phase=0;burst(5,17);sfx('transform',4);return true
+  phaseGroup=e.group;phase=0;burst(5,17);sfx('break');return true
  }
  return false
 }
@@ -192,10 +194,39 @@ function paintedRoute(){
 }
 function suitFX(bike){
  if(state==='home')return;
- if(flare||glide||smash||phase||phaseGroup||glory||second)draw(tails[form],bike);
+ if(flare||glide||smash||phase||phaseGroup||glory||second||form===2&&lightMeter===100)draw(tails[glory?2:glide||second?1:form],bike);
+ if(glory||form===2&&lightMeter===100)draw(halo,M(bike,tr(0,1,0),ry(clock*3)));
  if(!shield)return;
  draw(barrierEdge,bike);
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
  num('opacity',.125+.042*sin(clock*8)+.066*(shieldTime<1?sin(clock*23):0));draw(barrierGlass,bike);num('opacity',1);
  gl.depthMask(true);gl.disable(gl.BLEND)
 }
+const fireMesh=batch(()=>{
+ ball([0,0,0],[1.16,.8,.8],0xff6714,15);
+ for(let i=0;i<14;i++){
+  let a=T*i/14,y=.74*cos(a),z=.74*sin(a);
+  cyl([.32,y,z],[-2.7-.8*sin(5*a),y*.43,z*.43],.16,i%2?0xffdf42:0xff3610,15,8,.012)
+ }
+ for(let side of sides)cyl([0,0,0],[-1,0,4.2*side],.24,0xffb21c,15,9,.04)
+});
+function fireFront(){return fireStart+2+104*(1-smash/.52)}
+function burnRoad(){
+ const front=fireFront();
+ for(let e of rows){
+  if(e.pickup||e.type==='end'||e.gone||e.toss!=null||e.x<fireStart-2.3||e.x>front)continue;
+  e.gone=e.group.cleared=true;points+=35;
+  for(let i=0;i<9;i++)bits.push({base:e.x,z:e.z,c:i%2?0:3,h:.5,dx:6*cos(i*4),dz:4*sin(i*4),dy:2+i*.53,t:clock,i})
+ }
+}
+function drawFire(){
+ if(!smash)return;
+ let d=fireFront();
+ draw(fireMesh,M(onRoad(d,fireLane*max(0,1-(d-fireStart)/12)),tr(0,1,0),rx(.025*sin(clock*32))))
+}
+const halo=batch(()=>{
+ for(let i=0;i<16;i++){
+  let a=i*T/16;
+  cyl([cos(a),.46*sin(2*a),sin(a)],[cos(a+.24),.46*sin(2*a+.48),sin(a+.24)],.029,0xffd626,15,6,.009)
+ }
+});

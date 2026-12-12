@@ -70,6 +70,8 @@ function sfx(id,value=0){
  case 'warnUp':ping(494,587,.11,.087,0,'triangle');ping(740,988,.16,.099,.069,'triangle');break;
  case 'warnLow':ping(659,523,.11,.096,0,'triangle');ping(415,247,.18,.114,.069,'triangle');break;
  case 'jump':sweep(380,2400,.42,.28,0,.8,0,.042);ping(193,622,.285,.078,0,'triangle',.024);break;
+ case 'fire':sweep(4200,80,.55,.58);ping(190,42,.43,.28,0,'triangle');break;
+ case 'skid':
  case 'duck':sweep(1800,160,.33,.25,0,.91);ping(284,78,.21,.08);break;
  case 'drop':sweep(1700,270,.15,.39);break;
  case 'land':ping(130,41,.177,.19);sweep(520,160,.128,.39);sweep(2250,520,.11,.16,.026);break;
