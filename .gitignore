@@ -1,0 +1,7 @@
+node_modules/
+pagescli/node_modules/
+.wrangler/
+*.log
+oldRemote
+oldRoot
+__pycache__/

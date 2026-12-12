@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>疾风骑行 · 晴海环线</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--sun:#ffd54b;--glass:rgba(15,28,49,.68);--edge:clamp(18px,3vw,54px)}
+body{margin:0;overflow:hidden;background:#77caff;color:white;font:600 14px "Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;user-select:none}
+#world,#shade{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#world:active{cursor:grabbing}
+#shade{pointer-events:none;background:linear-gradient(180deg,rgba(3,34,72,.21),transparent 20%,transparent 68%,rgba(4,14,34,.54))}
+button{font:inherit;border:none;background:none;color:inherit;cursor:pointer;min-width:40px;height:42px;display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:14px;transition:.17s ease;padding:0 11px;white-space:nowrap}
+button:hover{background:#fff2}button:active{transform:scale(.94)}button:focus-visible,input:focus-visible{outline:3px solid white}
+button.on{background:var(--sun);color:#142239;box-shadow:0 2px 12px #ffcf3d20}
+.row,header,footer,.brand,.stat,.info,.stack,.pick{display:flex;align-items:center}
+header,footer{position:fixed;left:var(--edge);right:var(--edge);justify-content:space-between;pointer-events:none}
+header{top:max(24px,env(safe-area-inset-top))}footer{bottom:max(32px,env(safe-area-inset-bottom));align-items:flex-end}
+header>*,footer>*{pointer-events:auto}
+.brand{gap:10px;filter:drop-shadow(0 2px 6px #14436940)}
+strong{font-size:26px;letter-spacing:1px;font-weight:1000;transform:skewX(-10deg)}
+.route{display:flex;align-items:center;gap:6px;letter-spacing:1.5px;margin-left:10px;padding-left:20px;border-left:1px solid #ffffff85}
+.glass{background:var(--glass);backdrop-filter:blur(22px) saturate(130%);-webkit-backdrop-filter:blur(22px) saturate(130%);border:1px solid #ffffff38;box-shadow:0 5px 22px #00173122,inset 0 1px #ffffff0a;border-radius:19px;padding:5px}
+header>.row{gap:12px}
+.tools button,.lights button,.stack button{padding:0;width:41px;height:39px;border-radius:13px}
+.stack{position:fixed;right:var(--edge);top:50%;transform:translateY(-50%);flex-direction:column;gap:5px}
+.stack button{height:42px}
+#dash{filter:drop-shadow(0 2px 6px #001a4260);min-width:214px}
+.num{font-family:"Helvetica Neue",Arial,sans-serif;font-weight:800;font-variant-numeric:tabular-nums;font-style:italic}
+#vel{font-size:clamp(54px,5.6vw,85px);letter-spacing:-.056em;line-height:.99}
+#dash small{font-size:17px;margin-left:10px;color:var(--sun)}
+#ticks{display:flex;gap:3px;margin:13px 0 18px;transform:skew(-24deg);height:9px}
+#ticks i{flex:1;background:#ffffff50}#ticks i.fill{background:var(--sun)}
+.info{gap:19px}.stat{gap:6px;font-size:18px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:#e9edf6;align-self:end;margin-bottom:2px}.stat canvas{color:var(--sun)}
+#bar{position:absolute;bottom:0;left:50%;transform:translateX(-50%);gap:8px;padding:10px 13px;border-radius:24px}
+#play{border-radius:50%;width:44px;height:44px}
+.sep{height:22px;width:1px;background:#ffffff36;margin:0 4px}
+#auto i{background:#ffffff40;border-radius:18px;width:33px;height:19px;position:relative}
+#auto i:before{content:"";position:absolute;top:3px;left:3px;width:13px;height:13px;border-radius:50%;background:white;transition:.2s}
+#auto.active i{background:var(--sun)}#auto.active i:before{left:17px;background:#172436}
+#speed{appearance:none;width:clamp(75px,8.3vw,155px);height:5px;border-radius:4px;cursor:pointer;margin:0;touch-action:none}
+#speed::-webkit-slider-thumb{appearance:none;border-radius:50%;width:15px;height:15px;background:#fff;box-shadow:0 1px 5px #0006}
+.adjust{gap:10px;padding:0 9px}.adjust output{min-width:23px;color:var(--sun);font-weight:bold}
+#form{height:66px;padding:0 17px;gap:14px}
+#form:hover,.tools:hover{border-color:#ffffff90}
+#form b{font-size:15px}#form small{display:block;font-size:11px;color:#dfe9ff;text-align:left;letter-spacing:1px;margin-top:3px}
+.gem{width:32px;height:34px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);display:grid;place-items:center;background:#eee}
+.gem:after{content:"";width:28px;height:30px;clip-path:inherit;background:linear-gradient(150deg,#fff6,transparent 48%,#0003),linear-gradient(155deg,var(--a) 45%,#f4f3ff 45% 57%,var(--b) 57%)}
+#fps{font:700 12px Arial;letter-spacing:.7px;text-shadow:0 1px 4px #0005;margin-right:5px}
+.pop{position:absolute;bottom:calc(100% + 12px);right:0;padding:7px;min-width:155px;background:#102038de}
+.pop button{width:100%;justify-content:flex-start}.pop button.active{color:var(--sun);background:#ffffff12}
+.pick{position:relative}
+[hidden]{display:none!important}
+#manual{position:fixed;left:var(--edge);top:48%;display:grid;grid-template-columns:repeat(3,43px);gap:4px;touch-action:none}
+#manual button{touch-action:none}#manual button:first-child{grid-column:2}#manual button:nth-child(2){grid-column:1}#manual button:last-child{grid-column:1/4}
+dialog{max-width:min(390px,92vw);color:white;padding:23px!important;background:#101d33f5!important}
+dialog::backdrop{background:#05112660}h2{margin:2px 0 22px}
+dialog button{position:absolute;right:13px;top:13px}dialog p{display:flex;justify-content:space-between;gap:14px;font-weight:500;color:#e8efff}
+kbd{color:var(--sun);font:700 14px "Helvetica Neue",Arial,sans-serif}#flash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,#fff9,transparent 55%);opacity:0}
+@media(max-width:1050px){#bar{gap:2px}.adjust{gap:6px}.info{gap:11px}#dash{min-width:175px}.stat{font-size:15px}#form{padding:0 10px;gap:8px}}
+@media(max-width:940px){footer{bottom:max(17px,env(safe-area-inset-bottom));padding-bottom:80px}#bar{gap:6px}#vel{font-size:47px}#ticks{margin:8px 0 10px;height:6px}.route{display:none}#shade{background:linear-gradient(#06295b30,transparent 22%,transparent 62%,#04122a99)}}
+@media(max-width:650px){:root{--edge:13px}header{top:max(14px,env(safe-area-inset-top))}.brand{gap:4px}strong{font-size:19px}.brand canvas{width:33px!important;height:auto!important}header>.row{gap:5px}.tools button,.lights button,.stack button{min-width:31px;width:32px;height:34px;border-radius:12px}.glass{padding:4px;border-radius:16px}#fps{position:absolute;top:55px;right:0;font-size:10px}#bar{padding:6px;gap:1px;width:100%;justify-content:space-between;border-radius:20px}#bar button{padding:0 6px;gap:5px;font-size:12px}.sep,.adjust output,#cam canvas:first-child{display:none}#speed{width:clamp(45px,14vw,91px)}.adjust{padding:0 4px}#auto i{width:27px;height:17px}#auto i:before{width:11px;height:11px}#auto.active i:before{left:13px}#form{height:54px;padding:0 9px}#form b{font-size:13px}.gem{width:26px;height:28px}.gem:after{width:22px;height:24px}footer{padding-bottom:72px}#dash{min-width:0}.stat{font-size:14px;gap:4px}.stat span{font-size:11px;margin:0}.stack{top:37%}#manual{top:36%;opacity:.83}#manual button{height:35px}#vel{font-size:43px}#ticks{gap:2px}}
+@media(max-height:550px) and (orientation:landscape){header{top:9px}footer{bottom:10px;padding:0}#bar{scale:.8;transform-origin:left bottom;gap:0}#dash{min-width:0}#vel{font-size:38px}.stat{font-size:13px}.stack{scale:.85;transform-origin:top right}#form{scale:.82;transform-origin:right bottom}#manual{top:30%}dialog{max-height:90vh}}
+@media(max-width:380px){#form>canvas,.adjust canvas{display:none}#form{gap:4px}header>.row{transform:scale(.9);transform-origin:right}}
+@media(max-width:650px){
+ #manual{left:50%;top:auto;bottom:calc(145px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;width:calc(100% - 26px);justify-content:space-between}
+ #manual button{background:#11213ac9;flex:1;font-size:13px}
+ #manual button:last-child{color:var(--sun)}
+}
+@media(max-width:365px){.brand strong{white-space:nowrap;font-size:16px;letter-spacing:0}.brand canvas{width:25px!important}.brand{gap:2px}#dash{transform:scale(.88);transform-origin:bottom left}#form{padding:0 6px}#bar button{padding:0 4px}}
+@media(max-width:650px) and (max-height:550px) and (orientation:landscape){#manual{top:30%;transform:none;display:grid;width:auto;left:10px;bottom:auto}.stack{top:44%}#dash{scale:.85;transform-origin:left bottom}#bar{width:58%;scale:.86}}
+#bar{z-index:3}.pop{max-height:calc(100dvh - 125px);overflow:auto;background:#102038f5}
+.adjust output{min-width:27px}
+@media(max-width:940px) and (min-height:551px){#cams{bottom:calc(100% + 105px);max-height:calc(100dvh - 235px)}}
+@media(max-width:940px) and (max-height:550px) and (orientation:portrait){#cams{bottom:calc(100% + 85px);max-height:calc(100dvh - 205px)}}
+@media(max-width:650px){#vel{font-size:38px}#dash small{font-size:13px;margin-left:6px}.info{gap:7px}.stat{font-size:12px}}
+@media(max-width:365px){#dash{width:153px}.stat canvas{display:none}}
+</style></head>
+<body>
+<canvas id="world" aria-label="晴海环线三维骑行场景"></canvas><div id="shade"></div><div id="flash"></div>
+<header><div class="brand"><canvas id="mark"></canvas><strong>疾风骑行</strong><span class="route"><i data-i="pin"></i>晴海环线</span></div>
+<div class="row"><span id="fps"></span><div class="glass row lights"><button class="on" title="白天" data-i="sun"></button><button title="黄昏" data-i="dusk"></button><button title="夜晚" data-i="moon"></button></div>
+<div class="glass row tools"><button id="help" title="操作说明" data-i="help"></button><button id="full" title="全屏" data-i="full"></button></div></div></header>
+<div class="glass stack"><button title="自动环绕" id="orbit" data-i="orbit"></button><button title="线框模式" id="wire" data-i="cube"></button><button title="重置视角" id="home" data-i="reset"></button></div>
+<div id="manual" hidden><button data-key="KeyW">W</button><button data-key="KeyA">A</button><button data-key="KeyS">S</button><button data-key="KeyD">D</button><button data-key="Space">刹车</button></div>
+<footer>
+<div id="dash"><div class="num"><span id="vel">0.0</span><small>km/h</small></div><div id="ticks"></div>
+<div class="info"><div class="stat" title="踏频" data-i="cad"><b id="cad">0</b><span>rpm</span></div><div class="stat" title="行驶距离" data-i="road"><b id="dist">0.00</b><span>km</span></div></div></div>
+<div id="bar" class="glass row"><button id="play" title="暂停" class="on"></button><button id="auto" class="active"><i></i><span>自动骑行</span></button><div class="sep"></div>
+<label class="row adjust" title="设定速度 (km/h)" data-i="speed"><input id="speed" aria-label="设定速度 km/h" type="range" min="0" max="500" value="22"><output>22</output></label><div class="sep"></div>
+<div class="pick"><button id="cam" data-i="cam"><span>自由观察</span><i data-i="up"></i></button><div id="cams" class="glass pop" hidden></div></div></div>
+<div class="pick"><button class="glass" id="form"><span class="gem"></span><span><b>切换形态</b><small id="formName"></small></span><i data-i="swap"></i></button><div id="forms" class="glass pop" hidden></div></div>
+</footer>
+<dialog id="tips" class="glass"><button data-i="close" title="关闭"></button><h2>骑行操作</h2><p><kbd>拖动 / 滚轮</kbd>旋转 / 缩放视角</p><p><kbd>右键拖动</kbd>上下移动镜头</p><p><kbd>双指捏合</kbd>触屏缩放</p><p><kbd>W / S</kbd>加速 / 减速</p><p><kbd>A / D</kbd>向左 / 向右转向</p><p><kbd>空格</kbd>刹车</p><p><kbd>R</kbd>重置场景</p><p><kbd>1 – 5</kbd>切换骑行者形态</p><p><kbd>速度滑块</kbd>自动巡航速度 / 手动限速</p><p><kbd>手动骑行</kbd>沿弯道辅助转向</p><button style="position:static;width:100%" class="on" id="restart">重置场景</button></dialog>
+<script>

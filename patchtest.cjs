@@ -1,0 +1,4 @@
+const {chromium}=require('playwright-core'),assert=require('assert');
+(async()=>{let b=await chromium.launch({channel:'chrome',args:['--enable-gpu']});try{let p=await b.newPage();p.on('pageerror',console.error);await p.goto(process.argv[2]||'file://'+process.cwd()+'/test.html');
+await p.click('#play');for(let [width,height] of [[390,844],[320,670],[744,900],[844,390],[1280,800]]){await p.setViewportSize({width,height});await p.click('#cam');let a=await p.evaluate(()=>{let r=$('#cams').getBoundingClientRect(),q=$('#form').getBoundingClientRect();return [r.bottom,q.top,r.right,q.left,r.top]});console.log(width,a);assert(a[4]>=0&&(a[0]<a[1]||a[2]<a[3]));await p.click('#cams button:last-child')}
+console.log(await p.evaluate(()=>{reset();play(false);$('#speed').value=500;$('#speed').oninput({target:$('#speed')});for(let i=0;i<4500;i++)step(1/450);render();dash();return [v*3.6,target,$('#vel').innerText,gl.getError()]}));}finally{await b.close()}})()

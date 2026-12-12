@@ -1,0 +1,87 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>疾风骑行 · 海岸冲刺</title>
+<style>
+*{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;background:#133752;color:white;font:700 16px system-ui,"PingFang SC",sans-serif;overflow:hidden;--gold:#ffda46;--ink:#10203c}
+#world,#wash,#hit{position:fixed;inset:0;width:100%;height:100%}
+#hit,#wash{pointer-events:none}#wash{background:linear-gradient(#0716365c,transparent 22%,transparent 72%,#07163662)}
+.home #wash{background:linear-gradient(90deg,#071d40df,#09244e94 30%,transparent 63%)}
+[hidden]{display:none!important}button{cursor:pointer;color:white;border:1px solid #ffffff52;background:#0c213bbf;border-radius:16px;font:inherit;padding:12px 18px;backdrop-filter:blur(14px)}
+button:hover{filter:brightness(1.18)}button:active{transform:scale(.95)}.gold{background:var(--gold);color:var(--ink);border:none;box-shadow:0 5px #bd791b,0 10px 24px #07152b38;font-weight:900}
+#menu{position:absolute;left:8%;top:50%;transform:translateY(-50%);text-shadow:0 3px 18px #10214755}
+.brand{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:1000;transform:skew(-10deg);letter-spacing:2px}
+h1{font-size:clamp(54px,6.6vw,112px);letter-spacing:-.055em;transform:skew(-10deg);margin:4px 0 14px;font-weight:1000;line-height:1.2}
+h1 em{color:var(--gold);font-style:normal}
+p{font-size:15px;line-height:1.6;margin:10px 0 22px}
+.row,#hud,#controls{display:flex;align-items:center;gap:12px}
+#start{font-size:20px;padding:15px 32px}#style{display:flex;align-items:center;gap:9px;height:56px}#chip{width:17px;height:17px;border-radius:50%;border:2px solid white}
+#stages{margin:28px 0 15px;gap:7px}#stages button{font-size:14px;padding:9px 14px;border-radius:12px}#stages .chosen{color:#182942;background:white}
+#record{font-size:13px;margin-top:22px;color:#fff1b6}
+#hud,#controls{position:fixed;left:4%;right:4%;justify-content:space-between}#hud{top:max(20px,env(safe-area-inset-top));text-shadow:0 2px 5px #09163294}
+#stats{padding:10px 15px;border-radius:16px;background:#081931a8;font-variant-numeric:tabular-nums}
+#hearts{color:#ff6564;font-size:22px;letter-spacing:2px}#coins,#shield{color:var(--gold)}
+#prog{width:min(38vw,480px);position:absolute;left:50%;transform:translateX(-50%)}
+#distance{float:right}#rail{height:7px;margin-top:9px;background:#08193077;border-radius:10px;overflow:hidden}#fill{height:100%;background:var(--gold)}
+#controls{bottom:max(24px,env(safe-area-inset-bottom));pointer-events:none}#controls button{pointer-events:auto;height:65px;min-width:70px;font-size:26px;border-radius:22px}#jump{font-size:19px!important;padding:0 26px}
+#msg{position:fixed;top:22%;left:50%;transform:translateX(-50%);font-size:19px;white-space:nowrap;text-shadow:0 2px 8px #112a55,0 1px 3px #112a55}
+#overlay{position:fixed;inset:0;background:#031b3985;display:grid;place-items:center;backdrop-filter:blur(5px)}
+#panel{background:#0c203be8;border:1px solid #ffffff44;text-align:center;border-radius:28px;padding:28px;width:min(92vw,405px)}
+#panel h2{font-size:32px;margin:0}#stars{color:var(--gold);letter-spacing:7px;font-size:34px}#panel .row{justify-content:center;gap:8px}#panel button{padding:12px 15px}
+@media(max-width:760px){#prog{top:58px;width:100%}#hud{font-size:14px}#msg{top:24%;font-size:16px}#controls button{height:56px;min-width:57px}#menu{left:5%}#stats{gap:8px}#stages button{padding:9px;font-size:13px}}
+@media(max-aspect-ratio:1/1){.home #wash{background:linear-gradient(transparent 32%,#07172d77 53%,#071831f5)}#menu{bottom:max(22px,env(safe-area-inset-bottom));top:auto;transform:none;width:90%;text-align:center}#menu .row{justify-content:center}.brand{display:none}h1{font-size:min(13vw,7vh);margin:0}#menu p{font-size:13px;margin:7px 0}#stages{margin:12px 0}#record{margin-top:15px}#start{padding:14px 21px;font-size:18px}}
+@media(max-height:540px){.brand,#record{display:none}#stages{margin:10px 0}#menu p{margin:6px 0;font-size:12px}h1{font-size:42px}#controls button{height:46px;min-width:50px;padding:6px 13px}#hud{top:8px}#controls{bottom:12px}#msg{top:30%}}
+button{white-space:nowrap}
+#mute{position:fixed;right:calc(4% + 78px);top:max(20px,env(safe-area-inset-top));font-size:14px;padding:0 13px;height:46px}
+.home #mute{right:4%}
+#meters,#msg,#hud{pointer-events:none}
+#pause{pointer-events:auto;height:46px;width:62px;padding:0}
+#pace,#buffs{position:fixed;top:calc(max(20px,env(safe-area-inset-top)) + 59px);font-variant-numeric:tabular-nums}
+#pace{left:4%;filter:drop-shadow(0 2px 4px #1028479c);font-style:italic}
+#km{font:italic 1000 clamp(36px,4vw,64px)/1 Arial;letter-spacing:-.052em}
+#pace small,#combo,#coins{color:var(--gold)}
+#score,#combo{font-size:17px;line-height:1.55}
+#combo{font-size:15px}
+#buffs{right:4%;display:grid;justify-items:end;gap:5px}
+#buffs span{border-radius:12px;padding:7px 12px;background:#091935dd;font-size:14px;box-shadow:inset 3px 0 currentColor}
+#mag{color:#f4acff}#turbo{color:#63ffb2}#protect,#stats.ready #shield{color:#78faff}
+#stats.ready{box-shadow:0 0 16px #58ffff6b,inset 0 0 0 2px #65ffff}
+#stats{height:46px;gap:11px}
+#coins{font-size:18px}#shield{min-width:32px;font-size:14px}
+#panel p b{font-size:26px;color:var(--gold)}#panel small{color:#bcd2ed}
+#msg{top:16%;background:#061934b8;padding:8px 17px;border-radius:30px;font-size:16px}
+#msg:empty{display:none}
+@media(max-width:900px){#prog{width:34vw}#stats{padding:7px 10px;gap:6px}#mute{right:calc(4% + 55px)}#pause{width:48px}#shield,#mute{font-size:13px}#hearts{font-size:18px}}
+@media(max-width:760px) and (min-height:541px){
+ #prog{top:53px;width:100%}#pace,#buffs{top:calc(max(20px,env(safe-area-inset-top)) + 97px)}
+ #hud,#mute{font-size:13px}#msg{top:25%;font-size:13px;padding:6px 11px}
+ #buffs span{font-size:12px;padding:5px 9px}#km{font-size:32px}
+ #score,#combo{font-size:13px}#coins{font-size:15px}
+ #panel{padding:20px 12px}#panel button{padding:11px 12px}
+}
+@media(max-height:540px){
+ #mute,#hud{top:8px}#pause,#mute,#stats{height:36px;border-radius:12px}
+ #prog{top:0;width:32vw;font-size:12px}#rail{margin-top:6px}
+ #pace,#buffs{top:50px}#km{font-size:30px}#score,#combo{font-size:13px}
+ #buffs span{font-size:12px;padding:5px 10px}
+ #msg{top:14%;padding:5px 12px;font-size:13px}#panel{padding:12px}
+ #panel h2,#panel p b{font-size:22px}#panel p{font-size:14px;margin:4px 0 10px}#stars{font-size:24px}
+}
+@media(max-width:630px) and (max-height:540px){#prog{width:26vw}#stage{font-size:0}#distance{float:none}#stats{gap:5px;padding:6px}#coins{font-size:14px}#shield{min-width:22px}#hearts{font-size:15px}}
+@media(max-width:365px){#stages button{font-size:12px;padding:8px 6px}#start,#style{padding:10px 13px;height:47px}#style{font-size:14px}#menu p{font-size:12px}#mute{padding:0 8px}#msg{top:33%}}
+#msg{max-width:92vw;text-align:center}
+@media(max-width:760px) and (min-height:541px){#msg{top:calc(max(20px,env(safe-area-inset-top)) + 99px);padding:5px 8px;max-width:calc(100% - 183px);font-size:12px;white-space:normal}}
+@media(max-width:365px){#buffs span{font-size:11px;padding:5px 7px}#msg{max-width:136px;font-size:11px}}
+@media(max-width:540px) and (max-height:540px){#prog{top:43px;width:88%}#stage{font-size:12px}#distance{float:right}#pace,#buffs{top:87px}#msg{top:108px;font-size:11px}#meters{font-size:12px}}
+@media(max-height:380px){#panel{padding:8px}#panel p{font-size:13px;margin-bottom:5px}#panel button{padding:8px 12px}}
+</style></head><body class="home">
+<canvas id="world"></canvas><div id="wash"></div><div id="hit"></div>
+<section id="menu"><div class="brand"><canvas id="mark"></canvas>疾风骑行</div><h1>海岸<em>冲刺</em></h1>
+<p>左右滑动换道，上滑跳跃。集齐 5 枚闪电获得护盾。</p>
+<div class="row" id="stages"></div><div class="row"><button class="gold" id="start">开始挑战　▶</button><button id="style"><i id="chip"></i><span></span> ↻</button></div><div id="record"></div></section>
+<div id="hud" hidden><div class="row" id="stats"><span id="hearts"></span><span id="coins"></span><span id="shield"></span></div><div id="prog"><span id="stage"></span><span id="distance"></span><div id="rail"><div id="fill"></div></div></div><button id="pause" aria-label="暂停">❚❚</button></div>
+<button id="mute" aria-label="切换音效"></button>
+<div id="meters" hidden>
+ <div id="pace"><b id="km"></b><small> km/h</small><div id="score"></div><div id="combo"></div></div>
+ <div id="buffs"><span id="mag" hidden></span><span id="turbo" hidden></span><span id="protect" hidden></span></div>
+</div><div id="msg"></div><div id="controls" hidden><div class="row"><button id="left">←</button><button id="right">→</button></div><button id="jump" class="gold">跳跃 ↑</button></div>
+<div id="overlay" hidden><div id="panel"><div id="stars"></div><h2></h2><p></p><div class="row"><button id="back">选关</button><button id="again">重试</button><button class="gold" id="next"></button></div></div></div>
+<script>
