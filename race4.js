@@ -344,7 +344,15 @@ function hud(){powerHUD();
   let id='#'+name;show(id,remaining>0);if(remaining>0){let s=label+' '+(Math.ceil(remaining*10)/10).toFixed(1)+'s';if(el(id).textContent!==s)el(id).textContent=s}
  }
 }
-function style(){$('#identity').textContent=abilities[form][1];
+const formDetails=[
+ ['连击收集闪电时获得额外分数。','能量护罩，生成前方护盾，持续 5 秒或抵挡一次碰撞，冷却 24 秒。'],
+ ['空中再次上滑可二段跳，空中换道更灵活。','滞空滑翔，延长滞空 2 秒，下滑可快速落地，冷却 20 秒。'],
+ ['自动吸引附近闪电，骑行、收集和通过障碍积攒光能，充能过程中获得短暂加速。','闪耀领域，光能满后开启 7 秒无敌、全车道吸附和额外得分，冷却 22 秒。'],
+ ['碰撞减速较轻，每 5 秒可将一次碰撞伤害减至半颗心。护盾挡住碰撞不消耗减伤。','烈焰火球，快速清除前方约 100 米全车道障碍，冷却 25 秒。'],
+ ['换道更快，障碍和转弯的声音预警更早。','暗影穿行，5 秒内穿过一组普通障碍。高墙、车辆、施工车和裂缝仍需躲避，冷却 27 秒。']
+];
+function style(){
+ let info=$('#identity');info.innerHTML='<div><strong>被动</strong> '+formDetails[form][0]+'</div><div><strong>主动</strong> '+formDetails[form][1]+'</div><small>局内切换形态冷却 5 秒</small>';
  $('#style span').textContent=palettes[form][0];$('#chip').style.background='#'+palettes[form][1].toString(16);if(state==='home'){defaultForm=form;save('Form',form)}
 }
 defaultForm=form=clamp(+pref('Form',0)||0,0,4);

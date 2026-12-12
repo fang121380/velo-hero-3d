@@ -142,7 +142,10 @@ body{overscroll-behavior:none}
 @media(max-height:540px) and (max-width:760px) and (orientation:landscape){
  #start,#style{padding:10px 14px;font-size:15px;height:46px}#menu .row{gap:6px}
 }
-#identity{font-size:13px;color:#d5f8ff;margin-top:16px}
+#identity{box-sizing:border-box;max-width:480px;margin:10px auto 0;padding:9px 12px;border:1px solid #ffffff38;border-radius:13px;background:#091935de;text-align:left;font-size:12px;line-height:1.45;color:#e6f8ff}
+#identity div+div{margin-top:4px}#identity strong{color:#ffdb66}#identity small{display:block;color:#a5b8d1;margin-top:3px}
+@media(orientation:landscape) and (max-height:540px){#identity{max-width:370px;max-height:25vh;overflow:auto;font-size:11px;margin-top:5px;padding:5px 8px}}
+@media(orientation:portrait) and (max-height:700px){#identity{max-height:18vh;overflow:auto;font-size:11px;margin-top:5px;padding:6px 8px}}
 #record{margin-top:7px}
 #fill{width:100%;transform-origin:left center}
 #deck{position:fixed;inset:0;pointer-events:none;--base:max(15px,env(safe-area-inset-bottom));--sz:69px}
@@ -931,7 +934,7 @@ function render(){if(state!=="home")prepareRoad();
  let shift=phone?0:-min(1.48,.385*aspect*1.56);
  let pivot=tf(base,[0,phone?(innerHeight<660?.037:.23):.93,0]),side=tf(base,[sin(an),0,-cos(an)],0);
  targetPos=add(pivot,mul(side,shift));eye=add(targetPos,tf(base,mul([cos(an),.13,sin(an)],phone?6.7:4.48),0));
- F=phone?min(3.15,aspect*(innerHeight<660?4.68:5.75)):3.28
+ F=phone?min(3.15,aspect*(innerHeight<660?4.18:5.2)):3.28
  }else{
  let road=onRoad(travel,lane*(.48+.22*speedFx));
  eye=tf(road,[-6.55,3.35+height*.42,0]);targetPos=tf(road,[4.9,.37,0]);F=min(2.05,aspect*1.48);
@@ -2072,7 +2075,15 @@ function hud(){powerHUD();
   let id='#'+name;show(id,remaining>0);if(remaining>0){let s=label+' '+(Math.ceil(remaining*10)/10).toFixed(1)+'s';if(el(id).textContent!==s)el(id).textContent=s}
  }
 }
-function style(){$('#identity').textContent=abilities[form][1];
+const formDetails=[
+ ['连击收集闪电时获得额外分数。','能量护罩，生成前方护盾，持续 5 秒或抵挡一次碰撞，冷却 24 秒。'],
+ ['空中再次上滑可二段跳，空中换道更灵活。','滞空滑翔，延长滞空 2 秒，下滑可快速落地，冷却 20 秒。'],
+ ['自动吸引附近闪电，骑行、收集和通过障碍积攒光能，充能过程中获得短暂加速。','闪耀领域，光能满后开启 7 秒无敌、全车道吸附和额外得分，冷却 22 秒。'],
+ ['碰撞减速较轻，每 5 秒可将一次碰撞伤害减至半颗心。护盾挡住碰撞不消耗减伤。','烈焰火球，快速清除前方约 100 米全车道障碍，冷却 25 秒。'],
+ ['换道更快，障碍和转弯的声音预警更早。','暗影穿行，5 秒内穿过一组普通障碍。高墙、车辆、施工车和裂缝仍需躲避，冷却 27 秒。']
+];
+function style(){
+ let info=$('#identity');info.innerHTML='<div><strong>被动</strong> '+formDetails[form][0]+'</div><div><strong>主动</strong> '+formDetails[form][1]+'</div><small>局内切换形态冷却 5 秒</small>';
  $('#style span').textContent=palettes[form][0];$('#chip').style.background='#'+palettes[form][1].toString(16);if(state==='home'){defaultForm=form;save('Form',form)}
 }
 defaultForm=form=clamp(+pref('Form',0)||0,0,4);

@@ -52,6 +52,7 @@ sub('if(shield)draw(shieldMesh,M(place(pathAngle,lane),tr(0,height+.074*sin(cloc
 sub('base:place(pathAngle,lane)','base:travel,z:lane');sub('M(b.base,tr(b.dx','M(onRoad(b.base,b.z),tr(b.dx');
 sub('rz(-.066-.925*duck','rz(-.066-[0,-.036,.02,.057,.102][form]-.925*duck');
 sub('aspect*(innerHeight<660?5.16:5.75)','aspect*(innerHeight<660?4.68:5.75)');
+sub('aspect*(innerHeight<660?4.68:5.75)','aspect*(innerHeight<660?4.18:5.2)');
 let bank=fs.readdirSync('audio').sort().map(f=>fs.readFileSync('audio/'+f).toString('base64'));
 let sound=read('sounds.js').replace(/const soundtrack=[^\n]+\nconst dialogue=[^\n]+/,'const clips='+JSON.stringify(bank)+';').replace('if(dialogue[id]?.length)speak(id);','playTake(id,value);').replace(/function decodeClip[\s\S]+?function engineAudio/,read('music.js')+'\nfunction engineAudio').replace(/if\(!muted\)musicChange[^\n]+/,'if(!muted)syncMusic()').replace('document.hidden?0:.86','document.hidden?0:.86').replace('if(state===\'pause\'||document.hidden){steerGain(musicBus,0);return}',"if(state==='pause'||document.hidden){steerGain(musicBus,0);return}");
 let zones=read('zones.js').replace('let pose=place(x/radius);','let pose=onRoad(x);');
