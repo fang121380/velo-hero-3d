@@ -20,6 +20,10 @@
 #choices button{padding:6px 10px;border-radius:13px;font-size:13px;min-height:45px;background:#061b34ee}
 #choices i{font-size:14px;color:inherit}#choices small{display:block;font-size:10px;color:#bad9ee}
 #powerStatus{color:#ffef9c}
+#routeStatus{color:#97ffde}
+#deck:has(#choices:not([hidden])) #switcher{box-shadow:0 0 0 3px #73f8ed,0 0 28px #2dfada77}
+#choices:not([hidden])::before{content:"慢动作 · 选择形态";grid-column:1/-1;text-align:center;color:#a7fff1;background:#092443eb;border-radius:10px;padding:5px 9px;font-size:12px;pointer-events:none}
+@media(max-width:375px){#msg.laneCue{font-size:12px}}
 @media(orientation:portrait){#buffs{bottom:max(107px,calc(env(safe-area-inset-bottom) + 85px))}#guide{bottom:30%}}
 @media(min-width:700px) and (min-height:600px){#deck{--sz:80px;--base:max(24px,env(safe-area-inset-bottom))}#deck b{font-size:13px}#choices button{font-size:16px;padding:10px 14px}#choices small{font-size:12px}}
 @media(max-height:540px){#identity{margin-top:10px;font-size:11px}#deck{--sz:55px;--base:max(7px,env(safe-area-inset-bottom))}#deck i{font-size:17px}#deck b{font-size:10px}#guide{bottom:25%}#choices{grid-template-columns:repeat(2,1fr);gap:3px}#choices button{padding:4px 6px;font-size:11px}#choices i{font-size:12px}#choices small{font-size:10px}#panel p{font-size:12px}}
@@ -32,3 +36,43 @@
 body:has(#choices:not([hidden])) #buffs{visibility:hidden}
 
 #hearts .half{background:linear-gradient(90deg,#ff6564 48%,#ffffff45 49%);background-clip:text;-webkit-background-clip:text;color:transparent}
+#menu .brand,#identity small{display:none}
+#menu #stages{display:flex;margin:14px 0;max-width:none}
+#menu #mapButton{color:#ffe887;background:#092947e0;border:1px solid #fff7;padding:11px 17px;min-height:42px}
+#menu #identity{margin-left:0}
+#atlas{padding:18px;border:2px solid #fff8;border-radius:25px;background:#103354;color:white;width:min(390px,94vw);max-height:94dvh;overflow:auto;touch-action:pan-y}
+#atlas::backdrop{background:#071f36a8;backdrop-filter:blur(6px)}
+#atlas h2{font-size:19px;line-height:42px;margin:0 0 12px}
+#closeAtlas{float:right;font-size:14px;padding:9px 15px}
+#pages{clear:both;position:relative;overflow:hidden;border-radius:17px}
+.island{height:clamp(290px,61dvh,460px)}
+.island svg{width:100%;height:100%}
+.island button{position:absolute;transform:translate(-50%,-50%);font-size:14px;white-space:nowrap;padding:11px;background:#134165;box-shadow:0 4px #14375166}
+.island button.current{background:#ffdb56;color:#102943}
+.island button:disabled{color:#dcf0f6;background:#446379}
+.island small{position:absolute;top:2%;right:3%;background:#164561;padding:5px 10px;border-radius:13px}
+.closet{display:grid;gap:6px}
+.closet button{font-size:15px;text-align:left;border-left:8px solid;padding:12px}
+.closet small{display:block;margin-top:4px;color:#cae7ff}
+.closet button:disabled{opacity:.62}
+#stats #hearts{font-size:12px;color:#ffb792;letter-spacing:0}
+#shield:empty,#hearts:empty{display:none}
+#saveWarn{position:fixed;bottom:4px;left:5px;background:#842630;color:white}
+@media(orientation:portrait){#menu #identity{margin-inline:auto}#menu #stages{justify-content:center}}
+@media(max-height:480px){#menu #identity{display:none}#menu #stages{margin:6px 0}#menu #record{display:block}#menu h1{font-size:32px}}
+#menu h1{display:flex;align-items:center;line-height:1.12;font-weight:1000;letter-spacing:-.04em;font-size:min(7.5vw,9vh,96px);text-shadow:0 .065em #113455,0 .105em #0e2640,0 8px 24px #091c38aa}
+#menu h1 svg{width:1.22em;margin-right:.07em;filter:drop-shadow(0 4px #16263b75)}
+@media(orientation:portrait){#menu h1{justify-content:center;font-size:min(14vw,7vh)}}
+@media(max-height:450px){#menu h1{font-size:34px}}
+@media(orientation:portrait){#guide{top:26%;bottom:auto}}
+#panel #revive{width:100%;background:#15675e;border:1px solid #71e5bd;margin-bottom:12px;font-weight:800}
+#panel #revive:disabled{background:#20334b;color:#b9cadd;border-color:#526887}
+#panel{max-height:96dvh;overflow-y:auto;touch-action:pan-y}
+.home #world{cursor:grab}
+.home #world:active{cursor:grabbing}
+.home #menu{pointer-events:none}
+.home #menu button{pointer-events:auto}
+#paceNotes{position:absolute;left:0;top:calc(100% + 3px);display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:min(31vw,175px)}
+#paceNotes #msg{position:static;transform:none;max-width:100%;white-space:normal;line-height:1.35;font-size:12px;font-style:normal;text-align:left;border-radius:6px;padding:4px 7px;background:#091935dc}
+#slowdown{white-space:nowrap;padding:3px 8px;border-radius:6px;background:#381e13de;color:#ffcb82;font:800 12px/1.35 system-ui,sans-serif;border-left:3px solid #ff953b}
+@media(max-aspect-ratio:1/1),(max-height:540px) and (max-width:540px){#paceNotes{top:auto;bottom:calc(100% + 14px);flex-direction:column-reverse}}

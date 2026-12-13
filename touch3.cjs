@@ -41,7 +41,7 @@ hit();checks.absorb=!shield&&life===3&&combo===0&&inv>1;
 rows=[];safeLine=[];nextRow=Infinity;for(let i=0;i<250;i++)tick(.006);
 hit();checks.damage=life===2&&damage>1&&v<9;
 collect({type:'med'});collect({type:'med'});checks.heal=life===3;
-collect({type:'boost'});collect({type:'magnet'});checks.bonus=boost===3&&magnet===6;
+collect({type:'boost'});collect({type:'magnet'});checks.bonus=boost===3&&magnet===3;
 for(let i=0;i<1100;i++)tick(.006);checks.expiry=boost===0&&magnet===0&&v<15;
 start();rows=[];safeLine=[];nextRow=Infinity;points=9876;
 for(let i=0;i<3;i++){let x=travel+1;for(let n=0;n<3;n++)put(x,0,'wall',false,{});for(let j=0;j<300;j++)tick(.006);checks['impact'+i]=life===2-i}

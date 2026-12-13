@@ -1,44 +1,43 @@
 const abilities=[
  ['能量护罩','连击额外得分 · 展开 5 秒前盾',24,'#73edff','⬡'],
  ['滞空滑翔','轻盈二段跳 · 滑翔滞空 2 秒',20,'#c39aff','⇈'],
- ['闪耀领域','吸附闪电蓄能 · 7 秒全道吸附与无敌',22,'#ffdc5a','✦'],
- ['烈焰火球','常驻抗减速 · 每 5 秒减半一次伤害 · 火球清场',25,'#ff7357','»'],
- ['暗影穿行','换道更快、预警更早 · 穿过一组普通障碍',27,'#c9caff','◈']
+ ['闪耀领域','吸附地面星章 · 7 秒全道地面吸附与无敌',22,'#ffdc5a','✦'],
+ ['烈焰火球','碰撞后恢复更快 · 火球清场',25,'#ff7357','»'],
+ ['暗影虚化','极速换道、快跳 · 5 秒连续穿过车辆和路障',27,'#c9caff','◈']
 ];
-let defaultForm=0,cds=[0,0,0,0,0],swapCD=0,shieldTime=0,lightMeter=0,glory=0,smash=0,phase=0,phaseGroup=null,airReady=false,second=false,jumpBase=0,glide=0,flare=0,turnStreak=0,bends=[],lastMed=-100,lag=0;
+let defaultForm=0,cds=[0,0,0,0,0],shieldTime=0,lightMeter=0,glory=0,smash=0,phase=0,airReady=false,second=false,jumpBase=0,glide=0,flare=0,turnStreak=0,bends=[],lastMed=-100,lag=0;
 let halfCD=0,fireStart=0,fireLane=0,lightRush=0,airy=false;
 function resetAbilities(){
  halfCD=lightRush=fireStart=fireLane=0;airy=false;
- form=defaultForm;cds.fill(0);swapCD=shieldTime=lightMeter=glory=smash=phase=jumpBase=glide=flare=turnStreak=lag=0;
- bends=[];lastMed=-100;phaseGroup=null;queuedGlide=airReady=second=false;closeWheel();$('#deck').hidden=true;style()
+ form=defaultForm;cds.fill(0);shieldTime=lightMeter=glory=smash=phase=jumpBase=glide=flare=turnStreak=lag=0;
+ bends=[];lastMed=-100;queuedGlide=airReady=second=false;closeWheel();$('#deck').hidden=true;style()
 }
 function addLight(n){if(form!==2||glory||lightMeter>=100)return;let old=lightMeter;lightMeter=min(100,lightMeter+n);if(floor(old/25)<floor(lightMeter/25)){lightRush=1.3;burst(3,8)}}
 function updateAbilities(dt){
  halfCD=max(0,halfCD-dt);lightRush=max(0,lightRush-dt);
  let firing=smash>0;
  for(let i=0;i<5;i++)cds[i]=max(0,cds[i]-dt);
- swapCD=max(0,swapCD-dt);shieldTime=max(0,shieldTime-dt);shield=shieldTime>0;
+ shieldTime=max(0,shieldTime-dt);shield=shieldTime>0;
  glory=max(0,glory-dt);phase=max(0,phase-dt);smash=max(0,smash-dt);flare=max(0,flare-dt);lag=max(0,lag-dt);
  glide=max(0,glide-dt);addLight(dt*4);if(firing)burnRoad();
- if(phaseGroup&&travel>phaseGroup.x+3)phaseGroup=null
 }
-function raiseShield(){shield=true;shieldTime=5;burst(1,14);sfx('shield');say('前盾开启 · 5 秒',.75)}
+function raiseShield(){shield=true;shieldTime=5;burst(1,14);sfx('shield');say('护盾 · 5 秒',.75)}
 function useSkill(){
  if(state!=='play'||cds[form]>0)return;
  if(form===0){if(shield)return say('前盾已开启');raiseShield()}
  if(form===1){
   if(drop||crouching){queuedGlide=true;say('俯身结束后滑翔')}
-  else{if(!jumping)launch(true);beginGlide()}
+  else{if(!jumping&&!isFlying()&&!roofFall)launch(true);beginGlide()}
  }
- if(form===2){if(lightMeter<100)return say('收集闪电，为光路充能');lightMeter=0;glory=7;damage=lag=0;say('闪耀领域 · 无敌 7 秒')}
+ if(form===2){if(lightMeter<100)return say('光路能量不足');lightMeter=0;glory=7;damage=lag=0;say('闪耀领域 · 无敌 7 秒')}
  if(form===3){smash=.52;fireStart=travel;fireLane=lane;burnRoad();sfx('fire');say('烈焰火球 · 全道清障')}
- if(form===4){phase=5;say('穿行 · 可穿过一组普通障碍')}
+ if(form===4){phase=5;say('虚化 5 秒')}
  cds[form]=abilities[form][2];flare=.38;burst([1,5,3,0,5][form],15);sfx('skill',form);powerHUD()
 }
 function changeForm(i){
- if(state!=='play'||swapCD>0||form===i)return;
+ if(!owns(i)||state!=='play'||form===i)return;
  airReady=i===1&&!!jumping&&!second&&!drop;
- form=i;swapCD=5;flare=.42;closeWheel();burst([1,5,3,0,5][i],15);sfx('transform',i);say(palettes[i][0]+' · '+abilities[i][0],.82);powerHUD()
+ form=i;refreshChallenges();flare=.42;closeWheel();burst([1,5,3,0,5][i],15);sfx('transform',i);say(palettes[i][0]+' · '+abilities[i][0],.82);powerHUD()
 }
 function closeWheel(){clearSelector();$('#choices').hidden=true;$('#switcher').setAttribute('aria-expanded','false')}
 const headsUp=new Map();
@@ -52,6 +51,7 @@ function label(id,value){
 function show(id,visible){const e=el(id);if(e.hidden===visible)e.hidden=!visible}
 let lastForm=-1,lastProgress=-1;
 function powerHUD(){
+ show('#switcher',journey.owned.length>1);
  let [name,desc,total,color,icon]=abilities[form],wait=cds[form],lit=form===2&&lightMeter<100;
  show('#deck',state==='play');
  let skill=el('#skill'),toggle=el('#switcher'),locked=wait>0||lit||(form===0&&shield);
@@ -62,10 +62,9 @@ function powerHUD(){
  label('#skill i',wait?Math.ceil(wait)+'s':lit?floor(lightMeter)+'%':icon);
  let progress=Math.round((wait?1-wait/total:lit?lightMeter/100:1)*360);
  if(progress!==lastProgress){skill.style.setProperty('--fill',progress+'deg');lastProgress=progress}
- label('#switcher i',swapCD?Math.ceil(swapCD)+'s':'⇄');
- if(toggle.disabled!==(swapCD>0))toggle.disabled=swapCD>0;
+ label('#switcher i',$('#choices').hidden?'⇄':'×');
  if(skill.disabled!==locked)skill.disabled=locked;
- let status=glory?'无敌 '+glory.toFixed(1)+'s':smash?'烈焰火球':phase?'穿行 '+phase.toFixed(1)+'s':glide?'滑翔 '+glide.toFixed(1)+'s':form===3?(halfCD?'减伤 '+(Math.ceil(halfCD*10)/10).toFixed(1)+'s':'减伤就绪'):form===1&&airReady?'可二段跳':form===2?'光能 '+floor(lightMeter)+'%':'';
+ let status=glory?'无敌 '+glory.toFixed(1)+'s':smash?'烈焰火球':phase?'虚化 '+phase.toFixed(1)+'s':glide?'滑翔 '+glide.toFixed(1)+'s':form===3?'快速恢复':form===1&&airReady?'可二段跳':form===2?'光能 '+floor(lightMeter)+'%':'';
  show('#powerStatus',!!status);label('#powerStatus',status);
 }
 for(let i=0;i<5;i++){
@@ -86,9 +85,9 @@ function clearSelector(){
 }
 const selector=$('#switcher');
 pressNow(selector,e=>{
- if(state!=='play'||swapCD)return;
- guideTime=0;let w=$('#choices');w.hidden=!w.hidden;$('#switcher').setAttribute('aria-expanded',String(!w.hidden));
- $$('#choices button').forEach((b,i)=>{b.hidden=i===form;b.querySelector('small').textContent=cds[i]?Math.ceil(cds[i])+'s':abilities[i][0]})
+ if(state!=='play')return;
+ let w=$('#choices');w.hidden=!w.hidden;$('#switcher').setAttribute('aria-expanded',String(!w.hidden));
+ $$('#choices button').forEach((b,i)=>{b.hidden=i===form||!owns(i);b.querySelector('small').textContent=cds[i]?Math.ceil(cds[i])+'s':abilities[i][0]})
  clearSelector();
  if(e&&!w.hidden){selectorTouch=e.pointerId;selector.setPointerCapture(e.pointerId)}
 });
@@ -104,16 +103,23 @@ selector.onpointerup=e=>{
  if(hoverChoice&&!$('#choices').hidden)changeForm(+hoverChoice.dataset.form);
  clearSelector()
 };
-selector.onpointercancel=selector.onlostpointercapture=e=>{if(e.pointerId===selectorTouch)clearSelector()};
+selector.onpointercancel=()=>closeWheel();
+selector.onlostpointercapture=e=>{if(e.pointerId===selectorTouch)clearSelector()};
 pressNow($('#skill'),useSkill);
+function phaseThrough(e){
+ if(e.phased)return true;
+ if(!phase||e.type==='gap')return false;
+ // Finish passing the current object even if the timer expires inside it.
+ e.phased=true;
+ if(e.challenge?.owner===4){e.challenge.triggered=true;points+=180;cds[4]=max(0,cds[4]-3);say('暗影穿门 · 冷却减 3 秒',.8)}
+ burst(5,9);return true
+}
 function tryPower(e){
- if(phaseGroup===e.group)return true;
  if(glory){e.gone=true;burst(3,10);return true}
- if(phase&&!['tall','truck','car','gap'].includes(e.type)){
-  phaseGroup=e.group;phase=0;burst(5,17);sfx('break');return true
- }
  return false
 }
+const clearance={crate:.78,duck:2.43,pool:.16,jump:.425,log:.49,gap:.24,tall:1.84,
+ wall:1.04,cone:.96,truck:2.67,rail:1.38,tire:1.62,pipe:2.36,flag:2.69};
 const crest=batch(()=>{
  for(let k=0;k<3;k++){
   let y=.31+k*.61;
@@ -192,9 +198,29 @@ function paintedRoute(){
   last=g;if(end>=travel+64)break
  }
 }
+function expiryPulse(){
+ if(state==='home')return 0;
+ const flight=activityTime.flight||0;
+ // Share one pulse when several effects end together.
+ const warning=flight>0&&flight<=2.5||
+  [magnet,shieldTime,boost,sprintTime,windTime,coreTime,activityTime.shoes].some(t=>t>0&&t<=1.2);
+ return warning?.8*(.5-.5*cos(clock*T*2.3)):0
+}
+function drawPlayer(parts,bike){
+ num('expiryGlow',expiryPulse());
+ const paint=()=>{for(const [obj,m] of parts)if(cam!==4||obj!==rider)draw(obj,mm(bike,m),wire)};
+ if(!phase){paint();num('expiryGlow',0);return}
+ // Depth prepass prevents overlapping limbs from turning the suit opaque.
+ gl.colorMask(false,false,false,false);paint();gl.colorMask(true,true,true,true);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+ num('opacity',.44+.055*sin(clock*7)+.17*(1-smoothUnit(phase/.8)));
+ paint();
+ num('expiryGlow',0);num('opacity',1);gl.disable(gl.BLEND)
+}
 function suitFX(bike){
  if(state==='home')return;
- if(flare||glide||smash||phase||phaseGroup||glory||second||form===2&&lightMeter===100)draw(tails[glory?2:glide||second?1:form],bike);
+ if(usesFlightPose())draw(tails[form],M(bike,tr(-.5,.5,0)));
+ else if(flare||glide||smash||phase||glory||second||form===2&&lightMeter===100)draw(tails[glory?2:glide||second?1:form],bike);
  if(glory||form===2&&lightMeter===100)draw(halo,M(bike,tr(0,1,0),ry(clock*3)));
  if(!shield)return;
  draw(barrierEdge,bike);
@@ -216,6 +242,7 @@ function burnRoad(){
  for(let e of rows){
   if(e.pickup||e.type==='end'||e.gone||e.toss!=null||e.x<fireStart-2.3||e.x>front)continue;
   e.gone=e.group.cleared=true;points+=35;
+  if(e.challenge?.owner===3&&e.type==='crate'){e.challenge.burned=true;points+=90;cds[3]=max(0,cds[3]-4.5)}
   for(let i=0;i<9;i++)bits.push({base:e.x,z:e.z,c:i%2?0:3,h:.5,dx:6*cos(i*4),dz:4*sin(i*4),dy:2+i*.53,t:clock,i})
  }
 }

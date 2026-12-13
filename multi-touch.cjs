@@ -11,7 +11,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  async function press(type,...touchPoints){await cd.send('Input.dispatchTouchEvent',{type,touchPoints});await ev('0')}
  const down=(...f)=>press('touchStart',...f),move=(...f)=>press('touchMove',...f),release=()=>press('touchEnd');
  await p.tap('#start');
- const fresh=async()=>ev("defaultForm=0;start();rows=[];nextRow=Infinity;safeLine=[];bends=[];hud()");
+ const fresh=async()=>ev("journey.owned=[0,1,2,3,4];defaultForm=0;start();elapsed=clock=3;v=13;rows=[];nextRow=Infinity;safeLine=[];bends=[];hud()");
  for(const [width,height] of [[390,844],[844,390],[768,1024],[1024,768]]){
   await p.setViewportSize({width,height});await p.waitForTimeout(140);await fresh();
   const wheel=await target(1,'#switcher'),skill=await target(3,'#skill'),road=finger(2,width*.38,height*.62);
@@ -20,7 +20,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   assert(await ev("shield&&cds[0]>0&&!$('#choices').hidden&&swipes.size===1"));
   const strong=await target(1,'#choices button:nth-child(4)');
   await move(strong,{...road,x:road.x+18},skill);assert.equal(await ev('to'),1);
-  await release();await p.waitForTimeout(60);assert(await ev("form===3&&swapCD>0&&shield&&cds[0]>0&&to===1"));
+  await release();await p.waitForTimeout(60);assert(await ev("form===3&&$('#choices').hidden&&shield&&cds[0]>0&&to===1"));
   await fresh();
   await down(road);await down(road,wheel);await move(wheel,{...road,y:road.y-21});
   assert(await ev("jumping>0&&!$('#choices').hidden"));await release();

@@ -1,7 +1,9 @@
 // Embedded (base64) BGM & dialogue banks. Every key accepts an array of takes.
 const soundtrack={menu:[],cruise:[],fast:[],extreme:[],danger:[],finish:[],fail:[],record:[]};
 const dialogue={start:[],jump:[],duck:[],crash:[],shield:[],boost:[],combo:[],danger:[],finish:[],fail:[],record:[]};
-const pref=(key,d)=>{try{return localStorage.getItem('coast'+key)??d}catch{return d}},save=(key,val)=>{try{localStorage.setItem('coast'+key,val)}catch{}};
+const localPlay=location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+const slot=localPlay?'coastTest:':'coast';
+const pref=(key,d)=>{try{return localStorage.getItem(slot+key)??d}catch{return d}},save=(key,val)=>{try{localStorage.setItem(slot+key,val)}catch{}};
 let muted=pref('Mute','0')==='1',audio,master,soundBus,musicBus,samples,wind,roadBed,weatherBed,bedTime=0,spokeTime=0;
 let trackNode=null,trackName='',voiceUntil=0,musicTier=0,decoded=new Map(),voicePending=false;
 function gainNode(to,level=1){
@@ -61,8 +63,36 @@ function bell(f,d,g,t=0){
  ping(f,f*.997,d,g,t);ping(2.012*f,2*f,d*.58,g*.26,t);ping(f*1.501,f*1.5,d*.77,g*.22,t+.011)
 }
 function chord(notes,beat=.08,g=.09){notes.forEach((n,i)=>bell(n,.46,g,i*beat))}
+let impactUntil=0;
+function impactSound(type,heavy){
+ const t=audio.currentTime;
+ impactUntil=t+(heavy?.38:.24);
+ // Leave a brief plateau on the bass and midrange so the strike carries on small speakers.
+ function thump(freq,end,level,hold,tail,delay,wave){
+  const o=audio.createOscillator(),amp=gainNode(soundBus,0),at=t+delay;
+  o.type=wave;
+  o.frequency.setValueAtTime(freq,at);
+  o.frequency.exponentialRampToValueAtTime(end,at+.087);
+  o.frequency.exponentialRampToValueAtTime(end*.73,at+tail);
+  amp.gain.setValueAtTime(0,at);
+  amp.gain.linearRampToValueAtTime(level,at+.002);
+  amp.gain.linearRampToValueAtTime(level*.72,at+hold);
+  amp.gain.exponentialRampToValueAtTime(.0001,at+tail);
+  o.connect(amp);o.start(at);o.stop(at+tail+.01)
+ }
+ thump(164,62,.78,.071,heavy?.63:.42,0,'sine');
+ thump(410,143,.42,.042,.26,.004,'triangle');
+ thump(248,89,heavy?.56:.35,.04,.34,.096,'triangle');
+ sweep(3400,520,.21,.92,0,.75,0,.001);
+ sweep(1150,124,.52,.88,.009,.6,0,.003);
+ if(heavy)sweep(2200,165,.56,.66,.112,1,0,.002);
+ if(type==='pool')sweep(740,3900,.62,.56,.032,.48,0,.065);
+ else if(type==='edge'||type==='car'||type==='truck')sweep(3800,560,.44,.46,.03,1.4,sideHit*.46,.008);
+ else for(let i=0;i<3;i++)ping(610-i*116,147,.19,.16,.037+i*.039,'triangle',.002)
+}
 function sfx(id,value=0){
  if(muted||!audio||document.hidden)return;
+ if(audio.currentTime<impactUntil&&['coin','combo','land','skid','move'].includes(id))return;
  if(dialogue[id]?.length)speak(id);
  switch(id){
  case 'start':sweep(270,1600,.53,.22);chord([392,587.33,784],.068);break;
@@ -79,17 +109,18 @@ function sfx(id,value=0){
  case 'combo':chord([988,1319,1568],.046,.048);break;
  case 'perfect':bell(1320,.32,.052);bell(1760,.28,.041,.062);break;
  case 'shield':sweep(800,3900,.45,.08);chord([659.25,988,1318.5],.068,.074);break;
- case 'break':sweep(5100,920,.38,.34);for(let i=0;i<8;i++)ping(1200+Math.random()*1700,420+i*64,.26,.061,i*.026);break;
+ case 'break':
+  impactSound('shield',false);
+  ping(155,48,.22,.5,0,'triangle',.002);
+  sweep(2500,380,.12,.45,0,.8,0,.002);
+  sweep(5100,920,.3,.29);
+  for(let i=0;i<5;i++)ping(1200+Math.random()*1400,420+i*64,.21,.048,i*.025);
+  break;
  case 'magnet':for(let i=0;i<4;i++)ping(392+i*97,784+i*194,.21,.057,i*.058);break;
  case 'med':chord([523,659,784,1046],.065,.073);break;
  case 'boost':sweep(140,2160,.95,.47,0,.7,0,.15);ping(65,310,.92,.14,0,'triangle',.088);chord([440,660,880],.11,.056);break;
  case 'expire':bell(784,.18,.034);bell(523,.23,.04,.08);break;
- case 'crash':
-  ping(152,32,.43,.45);ping(81,39,.345,.2,.037,'triangle');sweep(900,96,.39,.82);sweep(3450,870,.22,.36,.008);
-  if(value==='pool'){sweep(600,4100,.68,.47,.02,.48,0,.095);for(let i=0;i<9;i++)ping(310+i*31,695+i*74,.072,.05,.05+i*.025)}
-  else if(value==='car'){for(let f of [349,440])ping(f,f*.91,.37,.068,.02,'sawtooth',.018)}
-  else if(value==='crate'||value==='log'){for(let i=0;i<4;i++)ping(570-i*89,166,.133,.11,i*.046,'triangle')}
-  else for(let f of [320,549,856])ping(f,f*.61,.32,.06,.034,'triangle');break;
+ case 'smashHit':case 'crash':impactSound(value,id==='smashHit');break;
  case 'danger':for(let t of [0,.23])ping(121,62,.21,.18,t);break;
  case 'sector':chord([523,784,1046],.09,.063);break;
  case 'record':case 'finish':chord([523,659,784,1046,1319,1568],.096,.106);break;
@@ -127,7 +158,7 @@ async function musicChange(key){
 function engineAudio(){
  if(!audio||!wind)return;
  let now=audio.currentTime,dt=now-bedTime;if(dt<.032)return;bedTime=now;
- let moving=state==='play'&&!muted&&!document.hidden,fast=clamp(v/56),gust=.87+.13*sin(clock*3.8);
+ let moving=state==='play'&&!muted&&!document.hidden,fast=clamp(roadSpeed()/76),gust=.87+.13*sin(clock*3.8);
  steerGain(wind.amp,moving?(.077+.22*fast+.082*rush)*gust:0,.08);
  wind.filter.frequency.setTargetAtTime(240+710*fast+240*rush,now,.12);
  roadBed.filter.frequency.setTargetAtTime(220+fast*610,now,.08);
@@ -136,7 +167,7 @@ function engineAudio(){
  if(moving&&!jumping&&now>spokeTime){
   spokeTime=now+.24/(.99+fast*3.4);sweep(1800,460,.047,.032);ping(323,219,.034,.012)
  }
- let speed=v*3.6;
+ let speed=roadSpeed()*3.6;
  if(speed>150)musicTier=2;else if(speed<142&&speed>90)musicTier=1;else if(speed<83)musicTier=0;
  if(state==='pause'||document.hidden){steerGain(musicBus,0);return}
  if(!muted)musicChange(state==='home'?'menu':state==='win'||state==='fail'?(newRecord?'record':state==='win'?'finish':'fail'):life===1?'danger':['cruise','fast','extreme'][musicTier])

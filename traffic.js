@@ -1,0 +1,264 @@
+// Place hazards according to route progress, regardless of time spent in the selector.
+function difficultyAt(x){
+ return clamp(x/tracks[stage].dist)
+}
+const trafficLabels={counter:'逆行来车',sweep:'横移隔离墩',piston:'升降柱',drum:'滚动货桶',drone:'巡航无人机',blade:'摆动闸臂',shutter:'升降闸门',buoy:'浮标',hopper:'弹跳货箱'};
+let movingIndex=0,movingBudget=0;
+function trafficFor(spec,route,time){
+ if(time<15||spec.includes('H'))return null;
+ movingBudget+=.57+.43*clamp(time/stageSeconds);
+ if(movingBudget<1)return null;
+ movingBudget--;
+ const choices=['counter','buoy','sweep','shutter','drum','hopper','piston','drone','blade'];
+ const count=min(choices.length,1+floor(time/21));
+ const kind=choices[movingIndex++%count];
+ // Use the old lane for the incoming threat. The star line is the bypass.
+ const target=spec[routeLane+1]!=='.'?routeLane:spec.split('').findIndex(c=>c!=='.')-1;
+ if(target===route||target< -1)return null;
+ return {kind,target}
+}
+const vehicleNames=['跑车','厢式车','双层巴士'];
+const districtNames=['漂流浮标','运木架','检修横梁','悬吊货柜','滚雪球'];
+const districtHeights=[.87,1.88,Infinity,Infinity,2.03];
+function setTraffic(e,kind,vehicle=0){
+ e.dynamic=kind;e.motion=0;
+ if(kind==='counter'){e.type='car';e.vehicle=vehicle;e.motion=-1.08}
+ if(kind==='district'){
+  e.type=stage===2?'duck':'district';
+  e.motion=[-.38,0,0,0,-.64][stage]
+ }
+ if(kind==='drum'){e.type='log';e.motion=-.24}
+ if(kind==='sweep')e.type='wall';
+ if(kind==='piston')e.type='wall';
+ if(kind==='blade'||kind==='drone')e.type='duck';
+ if(kind==='buoy'||kind==='hopper')e.type='log';
+ if(kind==='shutter')e.type='duck';
+ e.y=0;e.open=false
+}
+function moveTraffic(e){
+ const d=e.anchor-travel;
+ const eta=d/max(5,roadSpeed());
+ const phase=elapsed*(2.65+1.5*elapsed/stageSeconds)+e.group.j*2.47;
+ const toward=Math.sign(e.group.route*2.7-e.baseZ);
+ if(e.dynamic==='district'){
+  if(stage===0)e.y=.035*(1+sin(phase*2));
+  if(stage===3)e.y=1.67+1.25*sin(phase);
+  if(stage===4)e.z=e.baseZ+.47*sin(phase)
+ }else if(e.dynamic==='buoy'){
+  e.z=e.baseZ+.54*sin(phase);e.y=.36+.07*abs(sin(phase*2))
+ }else if(e.dynamic==='shutter'){
+  e.y=1.46+1.68*smoothUnit((sin(phase)+.4)/1.3);
+  e.open=e.y>2.08
+ }else if(e.dynamic==='hopper'){
+  e.y=2.65*max(0,sin(phase))**2;
+  // A raised crate can be passed underneath.
+  e.open=e.y>2.08
+ }else if(e.dynamic==='sweep'){
+  e.z=e.baseZ+toward*(.22+1.04*(.5+.5*sin(phase)));
+ }else if(e.dynamic==='drone'){
+  e.z=e.baseZ+toward*.55*sin(phase);e.y=.12*sin(phase*2)
+ }else if(e.dynamic==='piston'){
+  e.y=-1.68*smoothUnit((cos(phase)+.45)/.88);
+  e.open=e.y< -1.53
+ }else if(e.dynamic==='blade'){
+  e.y=1.65*smoothUnit((sin(phase)+.4)/1.08);
+  e.open=e.y>.57
+ }
+ if(eta>0&&eta<(form===4?1.98:1.55)&&!e.warned){
+  e.warned=true;sfx(e.dynamic==='drum'?'warnUp':e.type==='duck'?'warnLow':'skid')
+ }
+ if(e.group.twins&&eta>.03&&eta<1.65&&!notice){
+  notice=e.group.route===0?'两侧来车 · 走中间':e.group.route<0?'双车封路 · 靠左':'双车封路 · 靠右';cueClass='laneCue'
+ }
+ if(eta>.03&&eta<1.5&&!notice&&to===Math.round(e.baseZ/2.7)){
+  const hint=e.dynamic==='drum'?'↑ 跳跃':e.type==='duck'?'↓ 俯身':toward<0?'← 左移':'右移 →';
+  const high=form===1?'二段跳或换道':'换道';
+  if(e.dynamic==='counter')notice=vehicleNames[e.vehicle]+' · '+['跳跃或换道',high,hint][e.vehicle];
+  else if(e.dynamic==='district'){
+   const predicted=1.67+1.25*sin(phase+eta*(2.65+1.5*(2*elapsed+eta)/stageSeconds));
+   notice=districtNames[stage]+' · '+['跳跃或换道',high,'↓ 俯身',predicted>2.45?'低头穿过':hint,high][stage]
+  }
+  else notice=trafficLabels[e.dynamic]+' · '+hint;
+  cueClass='laneCue'
+ }
+}
+const roadClosure=batch(()=>{
+ for(let s of sides){
+  box([0,1,s*1.14],[.42,2,.19],graf);
+  ball([0,2.02,s*1.14],.118,0xff5117,15,9,6);
+  under(M(tr(-.22,1.07,0),rx(s*.66)),()=>box(O,[.1,.17,2.48],white,15))
+ }
+ box([0,1.04,0],[.31,1.58,2.32],0xc93026,2)
+});
+const motorPod=batch(()=>{
+ ball(O,[.51,.29,.39],0x204465,1,20,12);
+ ball([-.42,0,0],[.14,.14,.24],0xff4f33,15,12,8);
+ for(let s of sides){
+  cyl([0,0,0],[0,.12,s*.78],.068,steel,1);
+  cyl([0,.01,s*.78],[0,.24,s*.78],.136,amber,2);
+  under(M(tr(0,.22,s*.78),rx(P/2)),()=>ring(O,.385,.039,teal,15,20,5))
+ }
+});
+const propeller=batch(()=>ball(O,[.36,.018,.042],white,1,10,5));
+const pistonBank=batch(()=>{
+ for(let i=-1;i<=1;i++){
+  const z=i*.68;
+  cyl([0,-.1,z],[0,1.48,z],.315,0x23354a,2,18);
+  for(let y of [.31,.74,1.17])cyl([0,y,z],[0,y+.18,z],.323,0xff9323,0,18);
+  cyl([0,1.46,z],[0,1.54,z],.32,0xff4b2a,15,18,.25)
+ }
+});
+const swingBeam=batch(()=>{
+ box(O,[.23,.36,2.25],0xff4c27);
+ for(let z=-.9;z<1;z+=.46)box([-.119,0,z],[.031,.33,.19],cream,15)
+});
+const barrelRoll=batch(()=>{
+ cyl([0,0,-1],[0,0,1],.37,0x237fc7,2,20);
+ for(let z of [-.94,-.6,.6,.94])cyl([0,0,z-.045],[0,0,z+.045],.395,0xffb433,1,20);
+ for(let j=0;j<4;j++)under(rz(P*j/2),()=>box([0,.37,0],[.13,.025,.8],white,15))
+});
+const warningTile=batch(()=>{
+ for(let a of sides){
+  box([0,.025,a*1.02],[3.84,.034,.052],0xff7223,15);
+  for(let i=-1;i<=1;i++)under(M(tr(i,.039,a*.42),ry(a*.49)),()=>box(O,[.13,.023,.88],0xff6637,15))
+ }
+});
+// The roof, hood and windshield use separate clearances for low cars.
+function roadClearance(e,d){
+ if(e.dynamic==='buoy')return e.y+.38;
+ if(e.dynamic==='hopper')return e.y+.84;
+ if(e.type==='car'){
+  if(e.vehicle===2)return 4.04;
+  if(e.vehicle===1)return 2.12;
+  return abs(d)<.93?.96:.56
+ }
+ if(e.dynamic==='district')return stage===2?2.71:stage===3?e.y+2.34:districtHeights[stage];
+ if(e.dynamic==='blade')return 2.14+e.y;
+ if(e.dynamic==='shutter')return 1.5+e.y;
+ if(e.dynamic==='drone')return 2.3+e.y;
+ if(e.dynamic==='piston')return 1.55+e.y;
+ if(e.type==='wall'&&(e.challenge||e.group?.neck))return Infinity;
+ return e.dynamic==='drum'?.8:clearance[e.type]||Infinity
+}
+const fleet=[false,true].map(bus=>batch(()=>{
+ const paint=bus?0xde303c:0x0583bf,h=bus?3.98:2.1,l=bus?2.36:1.79;
+ box([0,(h+.36)/2,0],[2*l,h-.36,1.93],paint,2);
+ box([0,h,0],[2*l-.08,.08,1.91],cream);
+ for(let y of bus?[1.52,3.15]:[1.45]){
+  box([l,y,0],[.08,bus?1.1:.76,1.79],0x153047,1);
+  for(let s of sides)for(let j=0;j<(bus?4:1);j++)
+   box([l-.55-1.14*j,y,s*.973],[1,bus?1:.69,.04],0x204667,1)
+ }
+ for(let s of sides){
+  box([0,.88,s*.98],[2*l,.1,.04],cream,15);
+  box([l+.04,.69,s*.67],[.09,.19,.42],cream,15);
+  for(let x of sides){
+   cyl([x*l*.64,.38,.77*s],[x*l*.64,.38,1.04*s],.38,black,0,20);
+   cyl([x*l*.64,.38,1.04*s],[x*l*.64,.38,1.06*s],.21,steel,1,16)
+  }
+ }
+ box([l+.04,.43,0],[.14,.15,1.87],graf);
+ for(let i=0;i<3;i++)box([l+.04,.6+i*.1,0],[.07,.051,.71],steel);
+ if(bus)for(let j=-2;j<=2;j++)box([l+.03,2.33,j*.3],[.08,.19,.17],amber,15)
+}));
+const localObstacles=[
+ batch(()=>{
+  for(let j=0;j<3;j++)cyl([0,j*.28,0],[0,j*.28+.28,0],.66-j*.14,j===1?cream:0xff5722,2,24,.52-j*.14);
+  under(M(tr(0,.18,0),rx(P/2)),()=>ring(O,.79,.12,0xff9120,2,28,8))
+ }),
+ batch(()=>{
+  for(let s of sides)box([0,.83,1.04*s],[1.25,1.66,.11],0xffaa15);
+  for(let j=0;j<3;j++)for(let i=0;i<3-j;i++){
+   const z=(i-1+j*.5)*.64,y=.37+j*.56;
+   cyl([-.82,y,z],[.82,y,z],.32,0x774224,0,16);
+   cyl([-.835,y,z],[-.82,y,z],.255,0xf8c585,0,16);
+   cyl([-.84,y,z],[-.835,y,z],.108,0xb97742,0,12)
+  }
+ }),
+ batch(()=>{
+  box([0,2.05,0],[.6,.93,2.54],0x0d658b);
+  for(let s of sides){
+   under(M(tr(-.32,2,s*.38),rx(-s*.51)),()=>box(O,[.07,.15,.97],cream,15));
+   ball([0,2.59,s],.12,amber,15);
+   box([0,1.01,s*1.21],[.29,2.02,.12],graf)
+  }
+ }),
+ batch(()=>{
+  box([0,1.17,0],[1.83,2.34,2.28],0x7834b1);
+  for(let j=-4;j<=4;j++)box([-.93,1.16,j*.24],[.09,2,.095],0xaf67ed);
+  for(let s of sides){
+   cyl([0,2,s*.87],[0,7,s*.87],.04,steel);
+   box([-.95,1.15+s*1.07,0],[.12,.15,2.31],amber,15)
+  }
+ }),
+ batch(()=>{
+  ball(O,1,0xe8faff,0,24,16);
+  for(let i=0;i<12;i++)under(M(rz(i*2.4),rx(sin(i))),()=>ball([0,.88,0],[.26,.15,.29],0x9cd5ef,0,10,6))
+ })
+];
+const spinBuoy=batch(()=>{
+ cyl([0,-.32,0],[0,.32,0],.63,0xfe5429,1,20);
+ for(const y of [-.23,.16])cyl([0,y,0],[0,y+.095,0],.64,white,15,20);
+ for(const s of sides)box([0,0,.77*s],[.36,.26,.5],0xffbb23,15)
+});
+const loadingShutter=batch(()=>{
+ for(let j=0;j<5;j++)box([0,.15+.3*j,0],[.26,.28,2.18],j?0x2c5473:0xf85027);
+ for(let j=-2;j<=2;j++)under(M(tr(-.15,.15,j*.42),rx(.52)),()=>box(O,[.03,.29,.14],0xffea87,15))
+});
+const cargoLift=batch(()=>{
+ box([0,.42,0],[1.25,.84,1.92],0xa74b26);
+ for(const s of sides){
+  box([0,.42,.66*s],[1.31,.88,.13],0xffbf38,15);
+  box([.52*s,.42,0],[.13,.9,2],0x203758)
+ }
+ for(const z of [-.33,0,.33])box([-.64,.42,z],[.04,.37,.14],0xffad49,15)
+});
+function drawTraffic(e,p,shadow){
+ if(!shadow&&e.x-travel>3&&e.x-travel<62&&sin(clock*10)>.05)
+  draw(warningTile,M(onRoad(e.anchor,e.baseZ),rz(Math.atan(incline(e.anchor)))));
+ const base=M(p,rz(Math.atan(incline(e.x))));
+ switch(e.dynamic){
+  case 'buoy':draw(spinBuoy,M(base,tr(0,e.y,0),ry(clock*6)));break;
+  case 'hopper':draw(cargoLift,M(base,tr(0,e.y,0)));break;
+  case 'shutter':draw(loadingShutter,M(base,tr(0,e.y,0)));break;
+  case 'counter':draw(e.vehicle?fleet[e.vehicle-1]:carMesh,e.vehicle?M(base,ry(P)):M(base,ry(P),scale(.91,.63,1)));break;
+  case 'district':draw(localObstacles[stage],stage===4?M(base,tr(0,1,0),rz((travel-e.x)*.6)):M(base,tr(0,e.y,0)));break;
+  case 'drum':draw(barrelRoll,M(base,tr(0,.4,0),rz((travel-e.x)*.61)));break;
+  case 'sweep':draw(barrier,base);break;
+  case 'piston':if(!e.open)draw(pistonBank,M(base,tr(0,e.y,0)));break;
+  case 'blade':draw(swingBeam,M(base,tr(0,1.84+e.y,0),rx(.096*sin(clock*4))));break;
+  case 'drone':{
+   const m=M(base,tr(0,1.92+e.y,0),rx(.13*sin(clock*3)));
+   draw(motorPod,m);
+   for(let s of sides)draw(propeller,M(m,tr(0,.25,.78*s),ry(clock*51)));
+   break
+  }
+ }
+}
+const gallery=[0x4cffeb,0xffd270,0x8cdfff,0xf668ff,0xb9faff].map((tint,i)=>batch(()=>{
+ const steelBlue=i===4?0x637e9f:0x263e57;
+ for(let s of sides){
+  box([0,2.28,s*4.67],[5.19,4.72,.41],steelBlue,2);
+  for(let h of [.64,3.77])box([0,h,s*4.42],[5.18,.09,.08],tint,15);
+  for(let h of [1.36,2.9])box([0,h,s*4.46],[4.4,.76,.04],0x0c2539,17)
+ }
+ for(let j=0;j<16;j++){
+  const t=P*(j+.5)/16;
+  under(M(tr(0,4.5+4.63*sin(t),4.63*cos(t)),rx(-t)),()=>{
+   box(O,[5.23,.97,.31],j%2?steelBlue:0x324f69);
+   box([0,0,-.2],[.19,.97,.115],tint,15);
+   if(j===5||j===10)box([0,0,-.19],[4.31,.31,.084],cream,15)
+  })
+ }
+}));
+function inGallery(x,padding=0){
+ if(skySection(x))return false;
+ const start=(x%420+420)%420;
+ return floor(x/420)%3===1&&start>=46-padding&&start<148+padding
+}
+function drawGallery(x){
+ for(let u of [-2.5,2.5]){
+  const d=x+u;
+  draw(gallery[stage],M(onRoad(d),rz(Math.atan(incline(d))),scale(1.04,1,1)))
+ }
+}

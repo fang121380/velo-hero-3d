@@ -50,6 +50,7 @@ function syncMusic(){
  let t=audio.currentTime;
  let mode=state==='home'?'menu':state==='win'||state==='fail'?'end':'race';
  let gain=(+$('#bgvol').value/100)**1.35*(mode==='menu'?.39:.61);
+ if(t<impactUntil)gain*=.27;
  if(Math.abs(musicBus.gain.value-gain)>.0001)steerGain(musicBus,gain,.06);
  if(mode!==trackName&&!cueLoading){
   trackName=mode;
