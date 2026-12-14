@@ -256,7 +256,7 @@ function course(shadow){
  if(state==='home'){preview(shadow);return}
  if(!shadow)drawFire();
  landscape(shadow);drawBlenderAtlas(shadow);drawRides(shadow);drawBonusRoad(shadow);drawActivities(shadow);drawPursuer();showJunctions();if(!shadow)paintedRoute();
- if(lengthM-travel<100)draw(finish,M(onRoad(lengthM),rz(Math.atan(incline(lengthM)))));
+ if(lengthM-travel<100)draw(dynamicRoadArt('finish',finish),M(onRoad(lengthM),rz(Math.atan(incline(lengthM)))));
  for(let e of rows){
   let d=e.x-travel;if((e.pickup&&d<-.95)||e.gone||d< -8||d>(shadow?10:100))continue;
   if(e.all&&['duck','flag','pipe'].includes(e.type)&&d< -1.28)continue;

@@ -229,12 +229,12 @@ function rearBusVisibility(e,base,shadow){
 }
 function drawTraffic(e,p,shadow){
  if(!shadow&&e.x-travel>3&&e.x-travel<62&&sin(clock*10)>.05)
-  draw(warningTile,M(onRoad(e.anchor,e.baseZ),rz(Math.atan(incline(e.anchor)))));
+  draw(dynamicRoadArt('warning',warningTile),M(onRoad(e.anchor,e.baseZ),rz(Math.atan(incline(e.anchor)))));
  const base=M(p,rz(Math.atan(incline(e.x))));
  switch(e.dynamic){
-  case 'buoy':draw(spinBuoy,M(base,tr(0,e.y,0),ry(clock*6)));break;
-  case 'hopper':draw(cargoLift,M(base,tr(0,e.y,0)));break;
-  case 'shutter':draw(loadingShutter,M(base,tr(0,e.y,0)));break;
+  case 'buoy':draw(dynamicRoadArt('buoy',spinBuoy),M(base,tr(0,e.y,0),ry(clock*6)));break;
+  case 'hopper':draw(dynamicRoadArt('hopper',cargoLift),M(base,tr(0,e.y,0)));break;
+  case 'shutter':draw(dynamicRoadArt('shutter',loadingShutter),M(base,tr(0,e.y,0)));break;
   case 'counter':{
    const alpha=rearBusVisibility(e,base,shadow);
    if(!alpha)break;
@@ -246,11 +246,11 @@ function drawTraffic(e,p,shadow){
    if(alpha<1){num('trafficFade',1);gl.depthMask(true);gl.disable(gl.BLEND)}
    break
   }
-  case 'district':draw(localObstacles[stage],stage===4?M(base,tr(0,1,0),rz((travel-e.x)*.6)):M(base,tr(0,e.y,0)));break;
-  case 'drum':draw(barrelRoll,M(base,tr(0,.4,0),rz((travel-e.x)*.61)));break;
-  case 'sweep':draw(barrier,base);break;
-  case 'piston':if(!e.open)draw(pistonBank,M(base,tr(0,e.y,0)));break;
-  case 'blade':draw(swingBeam,M(base,tr(0,1.84+e.y,0),rx(.096*sin(clock*4))));break;
+  case 'district':draw(dynamicRoadArt('district',localObstacles[stage]),stage===4?M(base,tr(0,1,0),rz((travel-e.x)*.6)):M(base,tr(0,e.y,0)));break;
+  case 'drum':draw(dynamicRoadArt('drum',barrelRoll),M(base,tr(0,.4,0),rz((travel-e.x)*.61)));break;
+  case 'sweep':draw(dynamicRoadArt('sweep',barrier),base);break;
+  case 'piston':if(!e.open)draw(dynamicRoadArt('piston',pistonBank),M(base,tr(0,e.y,0)));break;
+  case 'blade':draw(dynamicRoadArt('blade',swingBeam),M(base,tr(0,1.84+e.y,0),rx(.096*sin(clock*4))));break;
   case 'drone':{
    const m=M(base,tr(0,1.92+e.y,0),rx(.13*sin(clock*3)));
    draw(motorPod,m);

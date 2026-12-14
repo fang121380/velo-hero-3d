@@ -157,5 +157,5 @@ sub('id="style"','aria-label="形态馆" id="style"');
 const boostStart=v.indexOf('const boostMesh=badge('),magnetStart=v.indexOf('const magnetMesh=badge(');
 if(boostStart<0||magnetStart<=boostStart)throw Error('Missing pickup mesh boundaries in v3.html');
 v=v.slice(0,boostStart)+v.slice(magnetStart);
-let race=['pickup-art.js','traffic.js','terrain.js','excursions.js','districts.js','journey.js','bonus-road.js','activities.js','race4.js'].map(read).join('\n');
+let race=['dynamic-road-art.js','pickup-art.js','traffic.js','terrain.js','excursions.js','districts.js','journey.js','bonus-road.js','activities.js','race4.js'].map(read).join('\n');
 for(const file of ['game','index'])fs.writeFileSync('releases/'+file+'.html',v+sound+zones+read('road.js')+'\n'+artAtlas+'\n'+read('island.js')+read('powers.js')+race+'</script></body></html>');
