@@ -262,7 +262,8 @@ function course(shadow){
   if(e.all&&['duck','flag','pipe'].includes(e.type)&&d< -1.28)continue;
   let p=onRoad(e.x,e.z),mesh=meshes[e.type];
   if(e.dynamic){drawTraffic(e,p,shadow);continue}
-  if(e.type==='car')p=M(p,rz(Math.atan(incline(e.x))),scale(.91,.63,1));
+  if(e.type==='car'){mesh=trafficSkins.mesh(0,stage);p=M(p,rz(Math.atan(incline(e.x))),scale(.91,.63,1));}
+  if(e.type==='truck')mesh=trafficSkins.mesh(3,stage);
   if(e.type==='crate')p=M(p,rz(Math.atan(incline(e.x))),scale(1,.65,1));
   if(e.group.neck)mesh=roadClosure;
   if(e.type==='wind'){draw(mesh,M(p,rz(Math.atan(incline(e.x)))));continue}

@@ -560,7 +560,7 @@ function drawRides(shadow){
   if(r.scene){drawScene(r,shadow);continue}
   const z=r.track*2.7;
   const pose=d=>onRoad(r.x+d,z);
-  if(r.kind==='truck')draw(dumpBed,M(pose(r.len/2),rz(Math.atan(incline(r.x+r.len/2))),scale(1,1,.9)));
+  if(r.kind==='truck')draw(trafficSkins.mesh(4,stage),M(pose(r.len/2),rz(Math.atan(incline(r.x+r.len/2))),scale(1,1,.9)));
   for(let d=1;d<r.len;d+=2){
    const x=r.x+d;
    if(x<travel-10||shadow&&x>travel+12)continue;
@@ -577,7 +577,7 @@ function drawRides(shadow){
    const pitch=Math.atan(incline(x)+(b-a)*.5);
    const base=M(pose(d),tr(0,h+(r.kind==='truck'?0:.028),0));
    if(h>.32&&d%4===1&&(r.kind!=='truck'||abs(d-r.len/2)>6))draw(bridgePier,M(base,scale(1,h+.1,1)));
-   draw(r.kind==='truck'?rampTile:elevatedTiles[+(r.kind==='ice')],M(base,rz(pitch),scale(1.04/cos(pitch),1,r.kind==='truck'?.76:1)))
+   draw(r.kind==='truck'?trafficSkins.mesh(5,stage):elevatedTiles[+(r.kind==='ice')],M(base,rz(pitch),scale(1.04/cos(pitch),1,r.kind==='truck'?.76:1)))
   }
  }
 }

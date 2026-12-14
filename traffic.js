@@ -235,7 +235,7 @@ function drawTraffic(e,p,shadow){
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
     num('trafficFade',alpha)
    }
-   draw(e.vehicle?fleet[e.vehicle-1]:carMesh,e.vehicle?M(base,ry(P)):M(base,ry(P),scale(.91,.63,1)));
+   draw(trafficSkins.mesh(e.vehicle||0,stage),e.vehicle?M(base,ry(P)):M(base,ry(P),scale(.91,.63,1)));
    if(alpha<1){num('trafficFade',1);gl.depthMask(true);gl.disable(gl.BLEND)}
    break
   }
@@ -246,8 +246,8 @@ function drawTraffic(e,p,shadow){
   case 'blade':draw(dynamicRoadArt('blade',swingBeam),M(base,tr(0,1.84+e.y,0),rx(.096*sin(clock*4))));break;
   case 'drone':{
    const m=M(base,tr(0,1.92+e.y,0),rx(.13*sin(clock*3)));
-   draw(motorPod,m);
-   for(let s of sides)draw(propeller,M(m,tr(0,.25,.78*s),ry(clock*51)));
+   draw(trafficSkins.mesh(6,stage),m);
+   for(let s of sides)draw(trafficSkins.rotor(),M(m,tr(0,.25,.78*s),ry(clock*51)));
    break
   }
  }

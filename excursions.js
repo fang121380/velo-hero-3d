@@ -331,7 +331,7 @@ function drawScene(r,shadow){
   }
   for(const h of r.roofHazards)if(!h.gone&&h.d>d-3&&h.d<d+100){
    const p=at(h.d,roofHeight,h.k*2.7);
-   if(h.kind==='truck')draw(dumpBed,M(p,scale(.42,.56,.5)));
+   if(h.kind==='truck')draw(trafficSkins.mesh(4,stage),M(p,scale(.42,.56,.5)));
    else if(h.kind==='tube'){
     for(let j=-1;j<=1;j++)draw(tubeSlice,M(at(h.d+j*.92,roofHeight,h.k*2.7),scale(.54,.62,.54)))
    }else if(h.kind==='pipe')draw(tubeSlice,M(p,tr(0,.68,0),scale(.6,.58,.6)));
