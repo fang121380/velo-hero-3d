@@ -29,7 +29,7 @@ const hardwareBuilders={
    }
    cyl([0,1.46,z],[0,1.54,z],.31,t.shade,2,18,.248);
    cyl([0,1.535,z],[0,1.549,z],.149,t.alert,15,16);
-   for(let k=0;k<3;k++)under(ry(k*T/3),()=>cyl([.193,1.539,z],[.193,1.55,z],.024,t.dim,1,7))
+   for(let k=0;k<3;k++)under(M(tr(0,0,z),ry(k*T/3)),()=>cyl([.193,1.539,0],[.193,1.55,0],.024,t.dim,1,7))
   }
  },
  blade(t){
