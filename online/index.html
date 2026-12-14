@@ -86,7 +86,7 @@
    finally{busy=false;yes.disabled=false}
   };
   async function check(){
-   if(busy||document.hidden)return;
+   if(busy||document.hidden||offer&&skip!==offer.version)return;
    busy=true;
    try{
     const next=await latest();
