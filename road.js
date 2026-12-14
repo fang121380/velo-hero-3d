@@ -16,11 +16,11 @@ function riderPose(){
  const y=(backY+frontY)/2-elevation(travel)+.312*(1-cos(pitch));
  return M(onRoad(travel,lane),tr(0,y,0),rz(pitch))
 }
-function heading(x){
+function heading(x,map=stage){
  const n=floor(x/leg),u=(x-n*leg)*420/leg,s=n%2?-1:1;
  const bend=(a,b)=>smoothUnit((u-a)/(b-a));
- const width=[.74,1.12,.38,.91,1.06][stage];
- const swing=[.22,.36,.11,.29,.31][stage];
+ const width=[.74,1.12,.38,.91,1.06][map];
+ const swing=[.22,.36,.11,.29,.31][map];
  return s*(swing*(bend(35,92)-2*bend(92,168)+bend(168,220))+width*(bend(270,358)-.5))
 }
 // Follow the combined altitude so landing on a deck or jumping off it never swaps cameras.

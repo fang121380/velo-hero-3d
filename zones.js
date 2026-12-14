@@ -110,6 +110,7 @@ function landscape(shadow){
    continue
   }
   if(inGallery(x)){drawGallery(x);draw(roadTrim[stage],pose);continue}
+  if(blenderArtCovers(x)){draw(roadTrim[stage],pose);continue}
   district(j,i,i===2?M(pose,scale(1,bridgeTrussHeadroom,1)):pose,shadow);
   roadside(j,i,pose,shadow);
   if(i===2&&j%3===0)draw(arch,M(pose,scale(1,bridgeArchHeadroom,1)));
