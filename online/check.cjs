@@ -23,7 +23,11 @@ const server=http.createServer((req,res)=>{
  try{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const ctx=await b.newContext({hasTouch:true,isMobile:true,viewport:{width:390,height:844}});
-  const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+  const p=await ctx.newPage(),errors=[];// CI software rasterization stalls touch dispatch. Keep the simulation and DOM live.
+if(process.env.CI)await p.addInitScript(()=>{
+ for(const fn of ['drawArrays','drawElements','drawElementsInstanced','drawArraysInstanced'])WebGL2RenderingContext.prototype[fn]=()=>{};
+});
+p.on('pageerror',e=>errors.push(e.message));
   const check=()=>p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
   await p.goto('http://127.0.0.1:'+server.address().port+'/s/test/');
   await p.waitForFunction('window.rideMode?.()==="home"');

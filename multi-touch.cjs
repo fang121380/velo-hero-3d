@@ -4,7 +4,11 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  try{
  const url=process.argv[2]||'file://'+process.cwd()+'/releases/game.html';
  const p=await browser.newPage({hasTouch:true,isMobile:true,offline:url.startsWith('file:'),viewport:{width:390,height:844}});
- let errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(url,{timeout:30000});p.setDefaultTimeout(2600);
+ let errors=[];// CI software rasterization stalls touch dispatch. Keep the simulation and DOM live.
+if(process.env.CI)await p.addInitScript(()=>{
+ for(const fn of ['drawArrays','drawElements','drawElementsInstanced','drawArraysInstanced'])WebGL2RenderingContext.prototype[fn]=()=>{};
+});
+p.on('pageerror',e=>errors.push(e.message));await p.goto(url,{timeout:30000});p.setDefaultTimeout(2600);
  const cd=await p.context().newCDPSession(p),ev=s=>p.evaluate(s);
  const finger=(id,x,y)=>({id,x,y});
  async function target(id,selector){let {x,y,width,height}=await p.locator(selector).boundingBox();return finger(id,x+width/2,y+height/2)}

@@ -4,6 +4,10 @@ const b=await chromium.launch({channel:'chrome',args:process.env.CI?['--enable-u
 try{
 const url=process.argv[2]||'file://'+process.cwd()+'/releases/game.html',errors=[];
 const p=await b.newPage({hasTouch:true,isMobile:true,offline:url.startsWith('file:'),viewport:{width:390,height:844}});
+// CI software rasterization stalls touch dispatch. Keep the simulation and DOM live.
+if(process.env.CI)await p.addInitScript(()=>{
+ for(const fn of ['drawArrays','drawElements','drawElementsInstanced','drawArraysInstanced'])WebGL2RenderingContext.prototype[fn]=()=>{};
+});
 p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(4000);
 await p.goto(url,{timeout:26000});let ev=s=>p.evaluate(s),tap=s=>p.tap(s),wait=n=>p.waitForTimeout(n);
 assert(await ev("journey.wallet===0&&(localPlay?journey.open===4&&journey.owned.join()==='0,1,2,3,4':journey.open===0&&journey.owned.join()==='0')"));
