@@ -7,3 +7,7 @@ oldRoot
 __pycache__/
 artifacts/
 .DS_Store
+
+.hsk/
+web-dist/
+velo-release.zip

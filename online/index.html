@@ -1,0 +1,145 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>奶鹕逃亡 · 环岛之旅</title>
+<style>body{margin:0;background:linear-gradient(160deg,#104566,#07162f);color:white;display:grid;place-items:center;min-height:100dvh;font:16px system-ui;text-align:center}h1{font-style:italic}em{color:#ffdc59}progress{accent-color:#ffc739;width:240px}button{border:0;border-radius:12px;padding:12px 24px;background:#ffda58}</style>
+<main><h1>奶鹕<em>逃亡</em></h1><progress max="10" value="0"></progress><p>正在检查版本…</p><button hidden onclick="location.reload()">重试</button></main>
+<script id="velo-loader">
+(async()=>{
+ const root=new URL('./',location.href).href,key='velo-v1:'+root;
+ const url=f=>new URL(f,root).href;
+ const note=document.querySelector('p'),progress=document.querySelector('progress');
+ let cache,busy=false,active,offer,skip,old,cacheOK=true;
+ const get=async name=>(await cache?.match(url(name)))?.json();
+ const put=async(name,data)=>{if(cache&&cacheOK)try{await cache.put(url(name),new Response(data))}catch{cacheOK=false}};
+ const sha=async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),b=>b.toString(16).padStart(2,'0')).join('');
+ async function request(name,ms){
+  const c=new AbortController(),timer=setTimeout(()=>c.abort(),ms);
+  try{const res=await fetch(url(name),{cache:'no-store',signal:c.signal});
+   if(!res.ok)throw Error('HTTP '+res.status);
+   return await res.arrayBuffer()
+  }finally{clearTimeout(timer)}
+ }
+ async function latest(){
+  const m=JSON.parse(new TextDecoder().decode(await request('version.json?t='+Date.now(),8000)));
+  if(m.schema!==1||!m.version?.match(/^[a-f0-9]{12}$/)||m.files.length!==10||m.files.some(f=>!/^([a-f0-9]{64})\.txt$/.test(f.file)||!(f.size>0)))throw Error('清单错误');
+  return m
+ }
+ async function load(m,report){
+  let done=0,pos=0;
+  const slots=[];
+  async function worker(){
+   while(pos<m.files.length){
+    const i=pos++,f=m.files[i],hit=await cache?.match(url(f.file));
+    let bytes=await hit?.arrayBuffer();
+    if(!bytes||await sha(bytes)!==f.file.slice(0,64)){
+     report(f.name,done);
+     bytes=await request(f.file,120000);
+     if(bytes.byteLength!==f.size||await sha(bytes)!==f.file.slice(0,64))throw Error('文件校验失败');
+     await put(f.file,bytes)
+    }
+    slots[i]=new TextDecoder().decode(bytes);report('',++done)
+   }
+  }
+  await Promise.all([worker(),worker()]);
+  const html=slots.pop().replace(/@@asset(\d)@@/g,(_,i)=>slots[i]);
+  if(await sha(new TextEncoder().encode(html))!==m.game)throw Error('版本不完整');
+  return html
+ }
+ function mount(html,m){
+  const parts=html.split('<script>');
+  if(parts.length!==2)throw Error('页面格式错误');
+  const doc=new DOMParser().parseFromString(parts[0],'text/html');
+  document.head.replaceChildren(...doc.head.childNodes);
+  document.body.replaceWith(doc.body);
+  const code=document.createElement('script');
+  code.textContent=parts[1].split('</scr'+'ipt>')[0]+'\n;window.rideMode=()=>state;';
+  document.body.append(code);code.remove();
+  if(typeof window.rideMode!=='function')throw Error('游戏启动失败');
+  document.documentElement.dataset.version=m.version;
+  const ui=document.createElement('div');ui.id='versionPrompt';
+  ui.innerHTML='<style>#versionPrompt{position:fixed;z-index:200;top:max(9px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));display:flex;align-items:center;gap:6px;padding:7px 9px;background:#09213af7;color:white;font:600 12px system-ui;border:1px solid #ffffff36;border-radius:14px;max-width:calc(100vw - 126px);flex-wrap:wrap}#versionPrompt[hidden]{display:none}#versionPrompt button{background:#ffda52;color:#102239;font:700 12px system-ui;padding:8px;border-radius:9px;min-height:32px}#versionPrompt button:last-child{color:white;background:#284661}</style><span></span><button>更新</button><button>稍后</button>';
+  ui.hidden=true;document.body.append(ui);
+  const [msg,yes,no]=ui.querySelectorAll('span,button');
+  const safe=()=>['home','win','fail'].includes(window.rideMode())&&!document.querySelector('dialog[open]');
+  let ready=false;
+  function show(){ui.hidden=!offer||!safe()||skip===offer.version}
+  function display(){
+   const changed=offer.files.filter(f=>!active.files.some(a=>a.file===f.file));
+   const mb=changed.reduce((n,f)=>n+f.size,0)/1048576;
+   msg.textContent=ready?'新版已就绪':'发现新版 · '+mb.toFixed(1)+' MB';
+   yes.textContent=ready?'应用更新':'更新';show()
+  }
+  no.onclick=()=>{skip=offer.version;show()};
+  yes.onclick=async()=>{
+   if(busy||!safe())return;
+   busy=true;yes.disabled=true;
+   try{
+    if(!ready){
+     await load(offer,(_,n)=>msg.textContent='更新中 '+n+'/10');
+     if(!cache||!cacheOK)throw Error('空间不足');
+     ready=true;display()
+    }
+    if(!safe()||skip===offer.version)return;
+    await put('pending',JSON.stringify(offer));
+    if(!cacheOK)throw Error('空间不足');
+    if(safe())location.reload()
+   }catch(e){msg.textContent=e.message==='空间不足'?'缓存空间不足':'更新失败，已保留当前版本';yes.textContent='重试'}
+   finally{busy=false;yes.disabled=false}
+  };
+  async function check(){
+   if(busy||document.hidden)return;
+   busy=true;
+   try{
+    const next=await latest();
+    if(next.version===active.version){offer=null;show()}
+    else if(offer?.version!==next.version){offer=next;ready=false;display()}
+   }catch{}finally{busy=false}
+  }
+  let prev=window.rideMode();
+  setInterval(()=>{let mode=window.rideMode();if(prev!==mode){prev=mode;if(safe())check()}show()},150);
+  setInterval(check,60000);
+  addEventListener('pageshow',check);
+  document.addEventListener('visibilitychange',check);check()
+ }
+ try{
+  if(!root.startsWith(location.origin+'/'))throw Error();
+  try{cache=await caches.open(key)}catch{}
+  if('serviceWorker' in navigator&&new URL(root).pathname!=='/')navigator.serviceWorker.register(url('sw.js'),{scope:root}).catch(()=>{});
+  old=await get('active');
+  let next=await get('pending');
+  if(next)await cache.delete(url('pending'));
+  if(!next)try{next=await latest()}catch{}
+  if(cache&&next&&!navigator.serviceWorker?.controller){
+   try{const shell=await request('index.html',6000);if(await sha(shell)===next.entry){
+    const store=await caches.open('velo-shell:'+root);await store.put(root,new Response(shell,{headers:{'Content-Type':'text/html;charset=utf-8'}}))
+   }}catch{}
+  }
+  const prior=await get('previous');
+  for(const candidate of [next,old,prior]){
+   if(!candidate)continue;
+   try{
+    const html=await load(candidate,(name,n)=>{progress.value=n;if(name)note.textContent='正在加载 · '+name});
+    active=candidate;
+    mount(html,candidate);
+    if(cacheOK&&cache){
+     if(old&&old.version!==active.version)await put('previous',JSON.stringify(old));
+     await put('active',JSON.stringify(active));
+     const keep=[...active.files,...(old?.version!==active.version?old:prior)?.files||[]].map(f=>url(f.file));
+     if(cacheOK)for(const req of await cache.keys())if(req.url.endsWith('.txt')&&!keep.includes(req.url))await cache.delete(req)
+    }
+    return
+   }catch(e){
+    console.warn('版本启动失败',e);
+    if(!note.isConnected){
+     if(old&&old.version!==candidate.version&&cache&&cacheOK){
+      await put('pending',JSON.stringify(old));location.reload();return
+     }
+     break
+    }
+   }
+  }
+ }catch(e){console.warn(e)}
+ if(!note.isConnected)document.body.innerHTML='<main><p></p><button onclick="location.reload()">重试</button></main>';
+ document.querySelector('main p').textContent='加载未完成，请检查网络后重试';
+ document.querySelector('main button').hidden=false
+})();
+</script></html>

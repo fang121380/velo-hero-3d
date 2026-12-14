@@ -1,6 +1,6 @@
 const {chromium}=require('playwright-core'),assert=require('node:assert/strict');
 (async()=>{
-const b=await chromium.launch({channel:'chrome',args:['--enable-gpu']});
+const b=await chromium.launch({channel:'chrome',args:process.env.CI?['--enable-unsafe-swiftshader']:['--enable-gpu']});
 try{
 const url=process.argv[2]||'file://'+process.cwd()+'/releases/game.html',errors=[];
 const p=await b.newPage({hasTouch:true,isMobile:true,offline:url.startsWith('file:'),viewport:{width:390,height:844}});

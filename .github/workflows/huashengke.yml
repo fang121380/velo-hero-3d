@@ -1,0 +1,61 @@
+name: Publish island game
+on:
+  push:
+    branches: [main]
+    paths: ['**.js', '**.cjs', '**.css', 'v3.html', 'audio/**', 'artwork/blender-atlases/**', 'online/**', 'releases/**', '.github/workflows/huashengke.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: island-production
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sha256sum -c SHA256SUMS
+        working-directory: artwork/blender-atlases
+      - run: VELO_ART_DIR=artwork/blender-atlases node build4.cjs
+      - run: node online/build.cjs
+      - run: npm install --prefix "$RUNNER_TEMP/tools" --ignore-scripts playwright-core@1.56.1
+      - name: Verify offline gameplay and incremental upgrades
+        env:
+          NODE_PATH: ${{ runner.temp }}/tools/node_modules
+        run: |
+          node online/check.cjs
+          node check-blender-native-regression.cjs
+          node check4.cjs
+          node multi-touch.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game
+          path: web-dist/
+          retention-days: 14
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: game
+          path: web-dist
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Update the existing site
+        env:
+          HSK_FILE_KEY: ${{ secrets.HSK_FILE_KEY }}
+        run: |
+          if [ -z "$HSK_FILE_KEY" ]; then
+            echo "::error::Configure the file hosting key HSK_FILE_KEY, then rerun this job."
+            exit 1
+          fi
+          node online/publish.cjs

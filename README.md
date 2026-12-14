@@ -1,5 +1,8 @@
 # 奶鹕逃亡 · 环岛之旅
 
+[在线游玩](https://gicp.fun/s/vyn2vd/) · [花生壳发布与更新说明](online/README.md)
+
+
 在支持 WebGL 2 的浏览器中打开 releases/game.html 或 releases/index.html。两份文件由同一套源码生成，可离线运行。使用同一个本地 HTTP 服务和浏览器时，两个入口共享进度。浏览器禁用存储时，进度只能保留在本次页面中。
 
 ## 玩法
