@@ -1,4 +1,10 @@
 const starMesh=batch(()=>{
+ cyl([0,0,-.07],[0,0,.07],.319,0xb77929,2,32);
+ for(const sign of sides)for(let i=0;i<10;i++){
+  const a=i*P/5;
+  under(M(tr(.335*sin(a),.335*cos(a),sign*.081),rz(-a)),()=>box(O,[.042,.025,.016],i%2?0xffd38b:0xbb7928,2));
+ }
+
  for(const z of [-.085,0,.085])ring([0,0,z],.36,.035,z===0?0xc47b0d:0xffc12e,15,32,6);
  for(let j=0;j<10;j++){
   const pt=i=>[sin(i*P/5)*(i%2?.15:.32),cos(i*P/5)*(i%2?.15:.32),0];

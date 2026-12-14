@@ -158,5 +158,16 @@ sub('id="style"','aria-label="形态馆" id="style"');
 const boostStart=v.indexOf('const boostMesh=badge('),magnetStart=v.indexOf('const magnetMesh=badge(');
 if(boostStart<0||magnetStart<=boostStart)throw Error('Missing pickup mesh boundaries in v3.html');
 v=v.slice(0,boostStart)+v.slice(magnetStart);
+const magnetLast=v.indexOf('const medMesh=badge(',boostStart);
+if(magnetLast<0)throw Error('Missing magnet cap');
+v=v.slice(0,boostStart)+`const magnetMesh=badge(0xd375ff,()=>{
+ ring([0,.04,.15],.22,.087,0xc64d8d,2,24,10,1,P,T);
+ for(const s of sides){
+  box([s*.22,.135,.15],[.17,.21,.16],s>0?0xfa6a53:0xd747a3,2);
+  box([s*.22,.279,.15],[.17,.105,.16],0xf1ebda,2);
+  box([s*.22,.284,.232],[.113,.019,.013],s>0?0xff987e:0xb843ab,15);
+  ball([s*.22,.121,.235],[.023,.023,.009],0xf3d2bb,2,9,6);
+ }
+});\n`+v.slice(magnetLast);
 let race=['dynamic-road-art.js','pickup-art.js','traffic-art.js','traffic.js','terrain.js','excursions.js','districts.js','journey.js','bonus-road.js','activities.js','race4.js'].map(read).join('\n');
 for(const file of ['game','index'])fs.writeFileSync('releases/'+file+'.html',v+sound+zones+read('road.js')+'\n'+artAtlas+'\n'+read('island.js')+read('powers.js')+race+'</script></body></html>');
