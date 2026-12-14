@@ -161,6 +161,7 @@ function offerRide(){
    e.deckJump=true;e.lift+=j===4?1.21:.78
   }
  }
+ if(kind==='truck'||kind==='trestle')r.deckStars=rows.slice(firstStar);
  linkArcs(firstStar);
  // Keep the entry and the previous safe lane free even if the rider skips the ramp.
  if(!narrow&&!bonusRoutes.includes(kind)&&!['truck','weave','form'].includes(kind)){
@@ -185,15 +186,85 @@ function rideCompleted(r){
  if(r.owner===3)return r.variant?r.gravel===3:!!r.burned;
  return r.matched>=7
 }
+// Settle an earned route once, including when free flight skips its exit.
+function finishRide(r){
+ if(r.done)return;
+ r.done=true;
+ if(r===activeRide){
+  if(r.roof)leaveDeck(0);
+  if(r.kind==='sky')leaveDeck(aerialLift(r,r.len));
+  activeRide=null
+ }
+ if(r.scene)finishScene(r);
+ if(!rideCompleted(r))return;
+ routeCredit+=2;points+=300;burst(3,10);sfx('perfect');say('专线完成 · +300 分 · 通关 +2 积分',1.2);
+ if(form===0)cds[0]=max(0,cds[0]-4);
+ if(form===2)addLight(20);
+ if(form===4)phase=max(phase,3);
+ if(r.kind==='ice'||r.kind==='tube')boost=max(boost,1.8);
+ if(r.kind==='weave'&&r.hits===9){boost=max(boost,3);say('追光全收 · 冲刺 3 秒',1)}
+}
+// Prefer a broad reachable window for one jump, not a fixed number of seconds
+// before the summit. This is a cue only: stars and jump physics are unchanged.
+function deckJumpCue(r){
+ const speed=max(1,roadSpeed()),shoes=shoesActive(),air=form===1,quick=form===4;
+ const old=r.jumpCue;
+ if(old&&old.form===form&&old.shoes===shoes&&(travel>=old.x||abs(old.speed-speed)<old.speed*.055))return travel>=old.x;
+ const remaining=(r.deckStars||rows.filter(e=>e.ride===r)).filter(e=>!e.gone&&e.x>=travel-.68);
+ const duration=firstJumpDuration(air,quick)*(shoes?shoeAirtime:1);
+ const power=shoes?shoeJumpPower:1;
+ const stars=remaining.map(e=>({x:e.x,high:e.deckJump,h:e.deckJump?e.lift+.12-surface(r,e.x-r.x):0}));
+ const score=(launchX,s,dropX)=>{
+  let hits=0;
+  for(const e of stars){
+   const near=(e.x-.68-launchX)/s,far=(e.x+.68-launchX)/s;
+   if(!e.high){if(near<=0||far>=min(duration,(dropX-launchX)/s+quickDropDuration))hits++;continue}
+   if(far<=0||near>=duration)continue;
+   const at=q=>firstJumpHeight(firstJumpProgress(q,quick),air,power);
+   const a=clamp(near/duration),b=clamp(far/duration);
+   const lo=min(at(a),at(b)),hi=at(clamp(.5,a,b));
+   if(lo<=e.h+.64&&hi>=e.h-.64)hits++
+  }
+  return hits
+ };
+ const step=.4,limit=r.x+r.len*.62;
+ const start=max(travel,r.x+r.len*.1);
+ function choose(dropX){
+  let best=-1,run=0,longest=0,cue=start;
+  for(let x=start;x<=limit&&x<dropX;x+=step){
+   const nominal=score(x,speed,dropX);
+   const value=10*min(nominal,score(x,speed*.965,dropX),score(x,speed*1.035,dropX))+nominal;
+   if(value<best){run=0;continue}
+   if(value>best){best=value;run=0;longest=0}
+   if(++run>longest){
+    longest=run;cue=x-step*(run-1)*.86
+   }
+  }
+  return {cue,best,dropX}
+ }
+ let plan=choose(Infinity);
+ // At high speed a full, long first jump can span too many ground stars.
+ // When helpful, explicitly cue the existing quick landing after the high row.
+ if(floor(plan.best/10)+r.hits<rideGoal(r)){
+  const lastHigh=stars.findLast(e=>e.high);
+  if(lastHigh){
+   const cut=choose(lastHigh.x+.86);
+   if(cut.best>plan.best)plan=cut
+  }
+ }
+ r.jumpCue={x:plan.cue,dropX:plan.dropX,form,speed,shoes};
+ return travel>=plan.cue
+}
 function rideTick(){
  while(diversions.length){
   const first=diversions[0];
   const clearance=first.kind==='sky'?skyExitClearance:12;
   if(travel<=first.x+first.len+clearance||roofFall&&first===fallJumpRoof)break;
-  diversions.shift()
+  finishRide(first);diversions.shift()
  }
  for(const r of diversions){
   const d=travel-r.x;
+  if(d>=r.len){finishRide(r);continue}
   if(r.bypassed)continue;
   if(flightActive()||droppingFlight){
    if(d<0)break;
@@ -203,33 +274,14 @@ function rideTick(){
   }
   if(d<0){
    if(-d<max(18,roadSpeed()*1.32)&&!notice){
-    const dir=r.kind==='weave'?'跟随星线':r.track===to?'保持直行':r.track<to?'← 向左':'向右 →';
+    const entry=r.kind==='relay'?(r.gates?.[0]?.k??r.track):r.track;
+    const dir=r.kind==='weave'?'跟随星线':entry===to?'保持直行':entry<to?'← 向左':'向右 →';
     const target=r.owner===3&&!r.variant?r.bypass:r.track;
     const aim=r.owner===2||r.owner===4&&r.variant||to===target?'':to<target?' →':' ←';
     notice=r.kind==='form'?formCue(r)+aim:rideNames[r.kind]+' · '+dir;cueClass='laneCue'
     if(r.narrow)notice='两侧封闭 · 走中间管道'
    }
    break
-  }
-  if(d>=r.len){
-   if(!r.done){
-    r.done=true;
-    if(r===activeRide){
-     if(r.roof)leaveDeck(0);
-     if(r.kind==='sky')leaveDeck(aerialLift(r,r.len));
-     activeRide=null
-    }
-    if(r.scene)finishScene(r);
-    if(rideCompleted(r)){
-     routeCredit+=2;points+=300;burst(3,10);sfx('perfect');say('专线完成 · +300 分 · 通关 +2 积分',1.2);
-     if(form===0)cds[0]=max(0,cds[0]-4);
-     if(form===2)addLight(20);
-     if(form===4)phase=max(phase,3);
-     if(r.kind==='ice'||r.kind==='tube')boost=max(boost,1.8)
-     if(r.kind==='weave'&&r.hits===9){boost=max(boost,3);say('追光全收 · 冲刺 3 秒',1)}
-    }
-   }
-   continue
   }
   if(r.scene){stepScene(r,d);continue}
   if(r.kind==='form'){
@@ -256,8 +308,12 @@ function rideTick(){
   if(r.entered&&(r.kind==='tube'||r.kind==='ice')&&d<r.len*.6){
    notice=duck>.4?'俯身穿行':'↓ 俯身收集中段星星';cueClass='now low'
   }
-  if(r.entered&&(r.kind==='truck'||r.kind==='trestle')&&!jumping&&d<r.len*.5){
-   notice=(r.len*.5-d)/roadSpeed()<.43?'↑ 现在跳':'坡顶星线 · 准备跳跃';cueClass='laneCue'
+  if(r.entered&&(r.kind==='truck'||r.kind==='trestle')){
+   if(jumping&&!drop&&travel>=r.jumpCue?.dropX&&d<r.len*.86){
+    notice='↓ 现在落地';cueClass='now low'
+   }else if(!jumping&&d<r.len*.64){
+    notice=deckJumpCue(r)?'↑ 现在跳':'坡顶星线 · 准备跳跃';cueClass='laneCue'
+   }
   }
  }
 }
@@ -301,6 +357,7 @@ function rideInput(dir){
  return false
 }
 function collectRide(e,d,across){
+ if(e.gone)return;
  const r=e.ride;
  if(e.fallback){if(abs(d)<.87&&across<1&&!jumping)collect(e);return}
  if(r.gates?.length){
@@ -329,7 +386,8 @@ function collectRide(e,d,across){
  if(!r.entered||abs(d)>.86||across>=1||e.low&&duck<.65)return;
  if(e.deckJump?(!jumping||abs(height+surface(r,e.x-r.x)-e.lift-.12)>.72):jumping)return;
  if(r.kind!=='weave'&&activeRide!==r)return;
- collect(e);r.hits++;
+ collect(e);
+ if(e.type==='coin')r.hits++;
 }
 const rampTile=batch(()=>{
  box([0,-.098,0],[2.06,.2,2.38],0x423f48);

@@ -128,7 +128,7 @@ function stepScene(r,d){
   if(d>=roofLanding&&!r.landed){r.landed=true;r.name='屋顶骑行';sfx('land');burst(3,8)}
   if(!r.landed&&r.airHazard)checkAirHazard(r.airHazard);
   for(const h of r.roofHazards){
-   if(h.checked||d<h.d)continue;h.checked=true;
+   if(h.gone||h.checked||d<h.d)continue;h.checked=true;
    if(abs(lane-h.k*2.7)<1.2){
     const duckSafe=h.kind==='pipe'&&duck>.66&&!jumping;
     const jumpSafe=height+flightLift>=({truck:1.54,tube:1.46,pipe:2.05,barrier:clearance.wall,cone:clearance.cone}[h.kind]);
@@ -227,13 +227,15 @@ function drawScene(r,shadow){
   if(r.bypassed)return;
   if(r.airHazard&&!r.landed&&!flightActive()&&(!r.decided||r.entered))drawAirHazard(r.airHazard);
   if(d<0)draw(flightPad,M(at(0),rz(Math.atan(incline(r.x)))));
-  for(let x=roofLanding+2;x<r.len;x+=4){
+  for(let start=roofLanding;start<r.len;start+=4){
+   const width=min(4,r.len-start),x=start+width/2;
    if(x<d-12||x>d+(shadow?14:102))continue;
-   const slope=incline(r.x+x);
-   draw(roofModule,M(at(x,roofHeight,0),rz(Math.atan(slope)),scale(Math.hypot(1,slope),1,1)));
-   if((x-roofLanding-2)%16===0)draw(roofSupport,at(x,0,0))
+   const slope=incline(r.x+x),stretch=width<4?width/4.12:1;
+   // Fit the final partial tile to the deck exit instead of leaving it unsupported.
+   draw(roofModule,M(at(x,roofHeight,0),rz(Math.atan(slope)),scale(Math.hypot(1,slope)*stretch,1,1)));
+   if((start-roofLanding)%16===0)draw(roofSupport,at(x,0,0))
   }
-  for(const h of r.roofHazards)if(h.d>d-3&&h.d<d+100){
+  for(const h of r.roofHazards)if(!h.gone&&h.d>d-3&&h.d<d+100){
    const p=at(h.d,roofHeight,h.k*2.7);
    if(h.kind==='truck')draw(dumpBed,M(p,scale(.42,.56,.5)));
    else if(h.kind==='tube'){

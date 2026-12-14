@@ -1,3 +1,4 @@
+let graphicsLost=false,reviveSpent=0;
 let state='home',stage=0,height=0,pitchJump=0,jumping=0,life=1,shield=false,charge=0,coins=0,points=0,inv=0,to=0,rows=[],lengthM=0,until=0,tip='',best=[];
 const magnetDuration=3;
 let combo=0,longest=0,boost=0,magnet=0,shock=0,kick=0,tremor=0,rush=0,sideHit=1,damage=0,elapsed=0,totalCoins=0,safeLine=[];
@@ -67,10 +68,11 @@ let nextTurn=firstTurn,nextRow,rowIndex,routeLane,mirror,lastAction,lastGap,next
 const pickupKinds=['guard','shoes','flight','magnet','boost','cool','wind'];
 const basicPickups=['guard','magnet','boost','wind','cool'];
 let nextFlightX,nextRoofX,nextShoesX;
+let lastRoadPickup='',roadPickupStreak=0;
 // All sources share distance limits, including roof drops and mystery boxes.
 function choosePickup(x,source,allowShoes=true){
  const progress=difficultyAt(x);
- const basic=source==='road'?[...basicPickups,'mystery']:source==='roof'?['guard','magnet','boost','cool']:basicPickups;
+ const basic=source==='road'?[...basicPickups,'mystery'].filter(k=>roadPickupStreak<2||k!==lastRoadPickup):source==='roof'?['guard','magnet','boost','cool']:basicPickups;
  const canFly=x>=nextFlightX&&x<nextRoofX-820&&x<lengthM-900&&
   (source!=='box'||canOfferActivity('flight'));
  if(canFly&&randRow()<.12+.16*progress){
@@ -95,7 +97,10 @@ function randRow(){
 function pickOne(list){return list[floor(randRow()*list.length)]}
 function placePickup(x,k,kind){
  put(x,k,kind);
- nextPickupX=x+mix(48,112,randRow())+12*difficultyAt(x)
+ roadPickupStreak=kind===lastRoadPickup?roadPickupStreak+1:1;
+ lastRoadPickup=kind;
+ // This is an earliest allowed position, not a fixed spawn point.
+ nextPickupX=x+mix(64,132,randRow())+12*difficultyAt(x)
 }
 function put(x,i,type,all=false,group=-1){
  let e={x,anchor:x,z:i*2.7*mirror,type,all,group,pickup:type==='coin'||type==='mystery'||Object.hasOwn(pickupRewards,type)};
@@ -113,8 +118,10 @@ function generate(){
  nextRoofX=lengthM*mix(.17,.23,randRow());
  nextFlightX=lengthM*mix(.25,.31,randRow());
  nextTurn=firstTurn;
- for(let d=10;d<=70;d+=5)put(d,0,'coin');
- const opening=pickOne(basicPickups),at=mix(77,91,randRow());
+ lastRoadPickup='';roadPickupStreak=0;
+ // Keep the opening on the safe middle lane, but vary the trail and power-up anew.
+ for(let d=10;d<=70;d+=5)put(d+mix(-1.6,1.6,randRow()),0,'coin');
+ const opening=pickOne(basicPickups),at=mix(74,97,randRow());
  placePickup(at,pickOne([-1,0,1]),opening);
  extendCourse()
 }
@@ -225,9 +232,10 @@ function extendCourse(){
   const approach=nextTurn-turnSpeed*2.1;
   if(nextRow>approach&&approach-x>1.47*cruise)nextRow=approach;
   const latest=min(1.1,(nextRow-x)/cruise-.55);
-  if(x>=nextPickupX&&latest>=.55){
-   // Keep space to land, collect the item, then react to the next hazard.
-   const at=x+mix(.55,latest,randRow())*cruise;
+  const pickupStart=max(x+.55*cruise,nextPickupX),pickupEnd=x+latest*cruise;
+  if(pickupEnd>pickupStart&&pickupEnd<lengthM-12){
+   // Draw from the legal part of the gap, not just the row after the random marker.
+   const at=mix(pickupStart,pickupEnd,randRow());
    const exit=at+3.2*cruise;
    const allowShoes=exit<=approach&&lengthM-x>=6*cruise;
    const kind=choosePickup(at,'road',allowShoes);
@@ -309,6 +317,8 @@ function clearEffects(){
  $('#guide').hidden=true;$('#hit').getAnimations?.().forEach(x=>x.cancel());applyVolume()
 }
 function start(){
+ if(graphicsLost)return;
+ reviveSpent=0;
  clearEffects();$('#pause').disabled=false;document.body.className='';$('#menu').hidden=$('#overlay').hidden=true;$('#hud').hidden=$('#meters').hidden=false;
  state='play';life=1;coins=points=charge=to=travel=lane=pathAngle=clock=jumping=inv=height=pitchJump=lean=steer=frontTurn=0;v=pedalPhase=runPhase=0;chase=1;impactFloor=recovery=cleanRun=maxClean=0;generate();prev=0;
  zone=sector=tracks[stage].offset;day=zones[zone][1];
@@ -316,19 +326,22 @@ function start(){
  hud();sfx('start')
 }
 function menu(){
+ if(graphicsLost)return;
+ reviveSpent=0;
  clearEffects();state='home';zone=areaAt(0);day=zones[zone][1];tColor=lighting[day].slice();document.body.className='home';$('#menu').hidden=false;$('#overlay').hidden=$('#hud').hidden=$('#meters').hidden=true;
  $('#msg').textContent='';lane=1.32;lean=height=pitchJump=steer=0;travel=frontTurn=pathAngle=clock=0;v=5;
  refreshMenu()
 }
 function panel(mode){
+ if(mode==='win')reviveSpent=0;
  closeWheel();$('#deck').hidden=true;state=mode;forcePaint=true;swipes.clear();buffer=0;
  $('#overlay').hidden=false;$('#msg').textContent='';$('#guide').hidden=true;
  results(mode)
 }
-function resume(){state='play';warmStart=.53;$('#overlay').hidden=true;prev=0;applyVolume();sfx('resume')}
+function resume(){if(graphicsLost)return;state='play';warmStart=.53;$('#overlay').hidden=true;prev=0;applyVolume();sfx('resume')}
 function revive(){
- if(state!=='fail'||journey.wallet<reviveCost)return;
- journey.wallet-=reviveCost;persist();
+ if(graphicsLost||state!=='fail'||journey.wallet<reviveCost)return;
+ journey.wallet-=reviveCost;reviveSpent+=reviveCost;persist();
  stopTake();life=1;clock=elapsed;inv=3;crashName='';slowUntil=0;chaseView=null;
  v=min(50,paceAt(travel))/3.6;
  shock=kick=tremor=damage=lag=chase=closeChase=impactFloor=recovery=0;
@@ -350,7 +363,24 @@ function captureJumpBoost(){
  jumpTimeScale=boosted?shoeAirtime:1;
  return boosted
 }
-function jumpDuration(){return (second?.86:airy?.69:quickJump?.51:.61)*jumpTimeScale}
+const firstJumpDuration=(air,quick)=>air?.69:quick?.51:.61;
+const firstJumpProgress=(q,quick)=>quick?q+.13*sin(q*T):q;
+const firstJumpHeight=(q,air,power)=>(air?5.85:4.84)*power*q*(1-q);
+function jumpDuration(){return (second?.86:firstJumpDuration(airy,quickJump))*jumpTimeScale}
+function startQuickDrop(){
+ buffer=0;
+ if(drop)return;
+ glide=0;airReady=false;drop=.001;dropFrom=height;sfx('drop')
+}
+const quickDropDuration=.109;
+function advanceQuickDrop(dt){
+ drop+=dt;height=dropFrom*max(0,1-(drop/quickDropDuration)**1.45);
+ pitchJump=mix(pitchJump,-.115,1-exp(-33*dt))
+}
+function updateDuck(dt){
+ const down=crouching||drop;
+ duck=mix(duck,down?1:0,1-exp(-dt*(down?31:24)))
+}
 function launch(silent=false){
  captureJumpBoost();
  quickJump=form===4;airy=airReady=form===1;second=false;jumpBase=0;jumping=.001;drop=crouching=buffer=rebound=0;
@@ -359,7 +389,8 @@ function launch(silent=false){
 function input(dir){
  if(state!=='play'||elapsed<introEnd)return;
  if(roofFall&&(dir===0||dir===2)){
-  if(dir===0&&fallJumpRoof&&fallJumpCount<(form===1?2:1)){
+  if(dir===2)startQuickDrop();
+  else if(!drop&&fallJumpRoof&&fallJumpCount<(form===1?2:1)){
    const doubleJump=fallJumpCount>0;
    fallJumpCount++;
    fallOrigin=height;
@@ -387,7 +418,7 @@ function input(dir){
   else if(drop||jumping>.47)buffer=.135
  }else if(dir===2){
   buffer=0;
-  if(jumping&&!drop){glide=0;airReady=false;drop=.001;dropFrom=height;sfx('drop')}
+  if(jumping)startQuickDrop()
   else if(!jumping){if(!crouching)sfx('duck');crouching=.64}
  }else{
   let g=atCorner();if(g&&!g.accepted&&dir===g.dir){g.accepted=true;sfx('resume');return}
@@ -397,39 +428,48 @@ function input(dir){
 }
 function action(dt){
  buffer=max(0,buffer-dt);rebound=max(0,rebound-7*dt);crouching=max(0,crouching-dt);
+ if(queuedGlide&&glideUnavailable()){queuedGlide=false;cds[1]=0}
  if(queuedGlide&&!crouching&&!drop){
   queuedGlide=false;
   if(!jumping&&!isFlying()&&!roofFall)launch(true);
   beginGlide()
  }
  if(roofFall){
-  height=max(0,fallOrigin+fallLaunch*roofFall-13*roofFall*roofFall);
-  pitchJump=clamp((fallLaunch-26*roofFall)*.019,-.16,.12);
-  roofFall+=dt*(glide>0?.35:1)/jumpTimeScale;
-  if(!height){roofFall=jumping=pitchJump=glide=0;fallJumpRoof=null;second=false;jumpPower=jumpTimeScale=1;rebound=.55;sfx('land')}
+  if(drop)advanceQuickDrop(dt);
+  else{
+   height=max(0,fallOrigin+fallLaunch*roofFall-13*roofFall*roofFall);
+   pitchJump=clamp((fallLaunch-26*roofFall)*.019,-.16,.12);
+   roofFall+=dt*(glide>0?.35:1)/jumpTimeScale
+  }
+  if(!height){
+   if(drop)crouching=.62;
+   roofFall=jumping=pitchJump=glide=drop=0;fallJumpRoof=null;
+   second=false;jumpPower=jumpTimeScale=1;rebound=.55;sfx('land')
+  }
+  updateDuck(dt);
   return
  }
  if(jumping){
   let duration=jumpDuration();
   jumping=glide?min(duration*.5,jumping+dt):jumping+dt;
   let q=min(1,jumping/duration);
-  if(drop){drop+=dt;height=dropFrom*max(0,1-(drop/.109)**1.45);pitchJump=mix(pitchJump,-.115,1-exp(-33*dt))}
+  if(drop)advanceQuickDrop(dt);
   else{
    // Keep a broad clearance window while speeding up takeoff and landing.
-   if(quickJump&&!second)q+=.13*sin(q*T);
+   if(!second)q=firstJumpProgress(q,quickJump);
    const roofBase=activeRide?.roof?tubeRoof:0;
-   let arc=second?jumpBase*(1-q)+roofBase*q+10.8*jumpPower*q*(1-q):roofBase+(airy?5.85:4.84)*jumpPower*q*(1-q);
+   let arc=second?jumpBase*(1-q)+roofBase*q+10.8*jumpPower*q*(1-q):roofBase+firstJumpHeight(q,airy,jumpPower);
    let floating=glide&&q>=.5;
    height=floating?mix(height,arc+.045*sin(clock*7),1-exp(-dt*14)):arc;
    pitchJump=mix(pitchJump,(second?.32:.16)*sin(q*T),1-exp(-dt*33))
   }
-  if(drop?drop>=.109:q>=1){
+  if(drop?drop>=quickDropDuration:q>=1){
    if(drop)crouching=.62;
    glide=jumpBase=jumping=drop=0;height=activeRide?.roof?tubeRoof:0;second=airReady=false;jumpPower=jumpTimeScale=1;rebound=airy?.44:1;sfx('land');burst(3,4,.09);
    if(buffer>0)launch()
   }
  }else pitchJump=mix(pitchJump,-.026*rebound,1-exp(-28*dt));
- duck=mix(duck,crouching||drop?1:0,1-exp(-dt*(crouching||drop?31:24)));
+ updateDuck(dt);
 }
 function collect(e){
  if(e.gone)return;
@@ -518,7 +558,7 @@ function collide(e){
  ],{duration:480,easing:'ease-out'});
  if(!life){label('#km',0);state='fall';$('#pause').disabled=true}
 }
-function tick(dt,played=dt){
+function tick(dt){
  if(state==='home'){clock+=dt;travel+=5*dt;pathAngle=travel/(radius-lane);frontTurn=travel/R;if(!homeManual)angle=.77+.105*sin(clock*.63);return}
  if(state==='fall'){
   clock+=dt;shock=max(0,shock-dt);tremor=shock/.46;kick=sideHit*tremor*.43*sin(25*shock);
@@ -526,7 +566,7 @@ function tick(dt,played=dt){
   if(clock-elapsed>.42)panel('fail');return
  }
  if(state!=='play')return;
- elapsed+=played;clock=elapsed;
+ elapsed+=dt;clock=elapsed;
  updateAbilities(dt);inv=max(0,inv-dt);shock=max(0,shock-dt);damage=max(0,damage-dt);
  const cruising=flightActive();
  const magnetExpired=magnet>0&&magnet<=dt+1e-9;
@@ -551,8 +591,8 @@ function tick(dt,played=dt){
   const acceleration=v<threshold?threshold/2.3:chase>0?6.8:4.6;
   v=min(wanted,v+dt*acceleration)
  }
- if(v>impactFloor)impactFloor=0;
  closeChase=max(0,closeChase-dt);
+ if(v>impactFloor||(!recovery&&!closeChase))impactFloor=0;
  chase=underPursuit()?1:max(0,chase-dt/1.65);
  const motion=roadSpeed();
  const cadence=motion/(R*ratio);
@@ -660,17 +700,23 @@ function tick(dt,played=dt){
    if(abs(d)<.94&&(across<1||e.pull))collect(e);
    continue
   }
-  if(flightActive())continue;
   let limit=e.type==='car'?[1.6,1.87,2.46][e.vehicle||0]:e.type==='truck'?2.21:e.type==='crate'?1.13:e.type==='pool'?1.08:.79;
-  if(e.group.hit||abs(d)>limit||across>(e.all?1.4:e.type==='crate'?1.06:e.type==='car'?1.21:1.27)||inv)continue;
-  if(['duck','flag','pipe'].includes(e.type)&&duck>.78&&!jumping)continue;
-  if(e.dynamic==='district'&&stage===3&&e.y>1.63&&duck>.78&&!jumping)continue;
-  if(height+flightLift>=roadClearance(e,d)){
-   if(e.type==='tall'&&second&&!e.vaulted&&abs(d)<.4){
-    if(e.challenge)e.challenge.vaulted=true;
-    e.vaulted=true;points+=180;cds[1]=max(0,cds[1]-3);say('飞越高墙 · +180 分',.85);sfx('perfect')
+  if(d< -limit&&e.vaultCandidate&&!e.group.hit&&!e.phased&&!e.vaulted){
+   if(e.challenge)e.challenge.vaulted=true;
+   e.vaulted=true;points+=180;cds[1]=max(0,cds[1]-3);say('飞越高墙 · +180 分',.85);sfx('perfect')
+  }
+  if(flightActive()||e.group.hit||abs(d)>limit||across>(e.all?1.4:e.type==='crate'?1.06:e.type==='car'?1.21:1.27)||inv)continue;
+  const vertical=movingObstacleRange(e,lane-e.z);
+  if(vertical){
+   const feet=height+flightLift+rideLift(travel)+elevation(travel)-elevation(e.x);
+   const head=feet+1.96-.59*duck;
+   if(head<=vertical[0]||feet>=vertical[1])continue
+  }else{
+   if(['duck','flag','pipe'].includes(e.type)&&duck>.78&&!jumping)continue;
+   if(height+flightLift>=roadClearance(e,d)){
+    if(e.type==='tall'&&second&&abs(d)<.4)e.vaultCandidate=true;
+    continue
    }
-   continue
   }
   if(phaseThrough(e))continue;
   if(['stone','leaves','bump'].includes(e.type)){
@@ -702,7 +748,12 @@ function hud(){powerHUD();
  const elevated=flightActive()||flightLift>.08||activeRide?.kind==='sky'||activeRide?.roof||roofFall||height>1.8;
  if(elevated&&msg.parentNode!==notes)notes.append(msg);
  else if(!elevated&&clock>=until&&msg.parentNode===notes)el('#meters').after(msg);
- label('#msg',clock<until?tip:'');
+ const onRamp=activeRide?.kind==='truck'||activeRide?.kind==='trestle';
+ const rampCue=onRamp&&(notice==='↑ 现在跳'||notice==='↓ 现在落地')?notice:'';
+ label('#msg',rampCue||(clock<until?tip:''));
+ msg.classList.toggle('laneCue',rampCue==='↑ 现在跳');
+ msg.classList.toggle('now',rampCue==='↓ 现在落地');
+ msg.classList.toggle('low',rampCue==='↓ 现在落地');
  show('#slowdown',!!life&&clock<slowUntil);
  label('#km',speedKmh(v));
  label('#score',points+' 分');label('#combo',combo>1?combo+' 连击':'');
@@ -724,7 +775,7 @@ function style(){
 }
 initJourney();
 $('#start').onclick=$('#again').onclick=start;pressNow($('#pause'),()=>panel('pause'));$('#back').onclick=menu;
-$('#next').onclick=()=>{if(state==='pause')return resume();if(state==='win'){if(stage===4){menu();return openBook(true)};stage++}start()};
+$('#next').onclick=()=>{if(graphicsLost)return location.reload();if(state==='pause')return resume();if(state==='win'){if(stage===4){menu();return openBook(true)};stage++}start()};
 canvas.onpointerdown=e=>{
  if(state==='home'&&e.button===0&&!homeDrag){
   homeDrag={id:e.pointerId,x:e.clientX,y:e.clientY};
@@ -762,7 +813,9 @@ canvas.onpointerup=e=>{swipe(e);endPointer(e)};
 canvas.onlostpointercapture=canvas.onpointercancel=endPointer;
 canvas.oncontextmenu=e=>e.preventDefault();
 addEventListener('keydown',e=>{
- if(e.repeat||$('#atlas').open)return;
+ if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||graphicsLost||$('#atlas').open)return;
+ const control=e.target instanceof Element&&e.target.closest('button,input,textarea,select,summary,a[href],[contenteditable]:not([contenteditable="false"])');
+ if(control&&(e.code==='Space'||control.matches('input,textarea,select,[contenteditable]')))return;
  if(e.code==='KeyM'){$('#mute').click();return}
  let d={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1,Space:0,ArrowUp:0,KeyW:0,KeyS:2,ArrowDown:2}[e.code];
  if(d!=null&&state!=='pause'){e.preventDefault();if(state==='home'&&e.code==='Space')start();else input(d)}
@@ -780,9 +833,24 @@ addEventListener('resize',()=>{
  if(lastOrientation!==orientation&&state==='play')panel('pause');
  lastOrientation=orientation
 });
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(state==='play')panel('pause')});
-canvas.addEventListener('webglcontextrestored',()=>location.reload());
+canvas.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();
+ if(graphicsLost)return;
+ graphicsLost=true;
+ const refund=reviveSpent;
+ reviveSpent=0;
+ if(refund&&['play','pause','fall','fail'].includes(state)){journey.wallet+=refund;persist()}
+ state='pause';closeWheel();swipes.clear();stopTake();applyVolume();
+ if($('#atlas').open)$('#atlas').close();
+ for(const id of ['#deck','#guide','#mixers','#revive','#back','#again','#pause'])$(id).hidden=true;
+ $('#overlay').hidden=false;$('#msg').textContent='';
+ $('#stars').textContent='';$('#panel h2').textContent='画面连接中断';
+ const saved=pref('Journey1','')===JSON.stringify(journey);
+ $('#panel p').textContent='本局已停止。'+(refund?(saved?'已退回本局 '+refund+' 复活积分。':'本次页面已退回 '+refund+' 积分，但浏览器未能保存。'):'')+'请重新加载游戏。';
+ $('#next').textContent='重新加载'
+});
 function loop(now){
+ if(graphicsLost){requestAnimationFrame(loop);return}
  const played=prev?max(0,(now-prev)/1000):0;
  let dt=min(played,.16);prev=now;
  if(!forcePaint&&['pause','win','fail'].includes(state)){engineAudio();requestAnimationFrame(loop);return}
@@ -797,7 +865,7 @@ function loop(now){
  }
  const rate=(state==='play'&&!$('#choices').hidden) ? .035 : 1;
  dt*=rate;
- let steps=Math.ceil(dt*144);for(let i=0;i<steps;i++)tick(dt/steps,played*rate/steps);
+ let steps=Math.ceil(dt*144);for(let i=0;i<steps;i++)tick(dt/steps);
  if(state==='play'||state==='fall')hud();
  let blend=1-exp(-(state==='home'?4:.95)*dt);
  tColor=tColor.map((x,i)=>i<5?lerp(x,lighting[day][i],blend):mix(x,lighting[day][i],blend));

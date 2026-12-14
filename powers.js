@@ -6,9 +6,9 @@ const abilities=[
  ['暗影虚化','极速换道、快跳 · 5 秒连续穿过车辆和路障',27,'#c9caff','◈']
 ];
 let defaultForm=0,cds=[0,0,0,0,0],shieldTime=0,lightMeter=0,glory=0,smash=0,phase=0,airReady=false,second=false,jumpBase=0,glide=0,flare=0,turnStreak=0,bends=[],lastMed=-100,lag=0;
-let halfCD=0,fireStart=0,fireLane=0,lightRush=0,airy=false;
+let halfCD=0,fireStart=0,fireLane=0,fireDeck=null,lightRush=0,airy=false;
 function resetAbilities(){
- halfCD=lightRush=fireStart=fireLane=0;airy=false;
+ halfCD=lightRush=fireStart=fireLane=0;fireDeck=null;airy=false;
  form=defaultForm;cds.fill(0);shieldTime=lightMeter=glory=smash=phase=jumpBase=glide=flare=turnStreak=lag=0;
  bends=[];lastMed=-100;queuedGlide=airReady=second=false;closeWheel();$('#deck').hidden=true;style()
 }
@@ -19,20 +19,30 @@ function updateAbilities(dt){
  for(let i=0;i<5;i++)cds[i]=max(0,cds[i]-dt);
  shieldTime=max(0,shieldTime-dt);shield=shieldTime>0;
  glory=max(0,glory-dt);phase=max(0,phase-dt);smash=max(0,smash-dt);flare=max(0,flare-dt);lag=max(0,lag-dt);
- glide=max(0,glide-dt);addLight(dt*4);if(firing)burnRoad();
+ glide=max(0,glide-dt);addLight(dt*4);
+ if(firing){burnRoad();if(!smash)fireDeck=null}
 }
 function raiseShield(){shield=true;shieldTime=5;burst(1,14);sfx('shield');say('护盾 · 5 秒',.75)}
+function glideUnavailable(){return flightActive()||droppingFlight||isFlying()}
 function useSkill(){
  if(state!=='play'||cds[form]>0)return;
- if(form===0){if(shield)return say('前盾已开启');raiseShield()}
+ if(form===0&&shield)return say('前盾已开启');
+ if(form===1&&glideUnavailable())return say('飞行中 · 落地后可滑翔');
+ if(form===2&&lightMeter<100)return say('光路能量不足');
+ cds[form]=abilities[form][2];
+ if(form===0)raiseShield();
  if(form===1){
   if(drop||crouching){queuedGlide=true;say('俯身结束后滑翔')}
-  else{if(!jumping&&!isFlying()&&!roofFall)launch(true);beginGlide()}
+  else{if(!jumping&&!roofFall)launch(true);beginGlide()}
  }
- if(form===2){if(lightMeter<100)return say('光路能量不足');lightMeter=0;glory=7;damage=lag=0;say('闪耀领域 · 无敌 7 秒')}
- if(form===3){smash=.52;fireStart=travel;fireLane=lane;burnRoad();sfx('fire');say('烈焰火球 · 全道清障')}
+ if(form===2){lightMeter=0;glory=7;damage=lag=0;say('闪耀领域 · 无敌 7 秒')}
+ if(form===3){
+  smash=.52;fireStart=travel;fireLane=lane;
+  fireDeck=activeRide?.kind==='sky'&&activeRide.landed?activeRide:null;
+  burnRoad();sfx('fire');say('烈焰火球 · 全道清障')
+ }
  if(form===4){phase=5;say('虚化 5 秒')}
- cds[form]=abilities[form][2];flare=.38;burst([1,5,3,0,5][form],15);sfx('skill',form);powerHUD()
+ flare=.38;burst([1,5,3,0,5][form],15);sfx('skill',form);powerHUD()
 }
 function changeForm(i){
  if(!owns(i)||state!=='play'||form===i)return;
@@ -54,12 +64,12 @@ function powerHUD(){
  show('#switcher',journey.owned.length>1);
  let [name,desc,total,color,icon]=abilities[form],wait=cds[form],lit=form===2&&lightMeter<100;
  show('#deck',state==='play');
- let skill=el('#skill'),toggle=el('#switcher'),locked=wait>0||lit||(form===0&&shield);
+ let skill=el('#skill'),toggle=el('#switcher'),flying=form===1&&glideUnavailable(),locked=wait>0||lit||flying||(form===0&&shield);
  if(lastForm!==form){
   lastForm=form;el('#deck').style.setProperty('--accent',color);
   label('#skill b',name);label('#switcher b',palettes[form][0]);skill.setAttribute('aria-label',desc)
  }
- label('#skill i',wait?Math.ceil(wait)+'s':lit?floor(lightMeter)+'%':icon);
+ label('#skill i',wait?Math.ceil(wait)+'s':lit?floor(lightMeter)+'%':flying?'飞行中':icon);
  let progress=Math.round((wait?1-wait/total:lit?lightMeter/100:1)*360);
  if(progress!==lastProgress){skill.style.setProperty('--fill',progress+'deg');lastProgress=progress}
  label('#switcher i',$('#choices').hidden?'⇄':'×');
@@ -237,19 +247,32 @@ const fireMesh=batch(()=>{
  for(let side of sides)cyl([0,0,0],[-1,0,4.2*side],.24,0xffb21c,15,9,.04)
 });
 function fireFront(){return fireStart+2+104*(1-smash/.52)}
+function fireDebris(x,z,lift){
+ for(let i=0;i<9;i++)bits.push({base:x,z,c:i%2?0:3,h:lift+.5,dx:6*cos(i*4),dz:4*sin(i*4),dy:2+i*.53,t:clock,i})
+}
 function burnRoad(){
  const front=fireFront();
+ // Keep the projectile on its launch surface, even if the rider changes lanes or leaves the deck.
+ if(fireDeck){
+  for(const h of fireDeck.roofHazards){
+   const x=fireDeck.x+h.d;
+   if(h.gone||h.checked||x<fireStart-2.3||x>front)continue;
+   h.gone=true;points+=35;fireDebris(x,h.k*2.7,roofHeight)
+  }
+  return
+ }
  for(let e of rows){
   if(e.pickup||e.type==='end'||e.gone||e.toss!=null||e.x<fireStart-2.3||e.x>front)continue;
   e.gone=e.group.cleared=true;points+=35;
   if(e.challenge?.owner===3&&e.type==='crate'){e.challenge.burned=true;points+=90;cds[3]=max(0,cds[3]-4.5)}
-  for(let i=0;i<9;i++)bits.push({base:e.x,z:e.z,c:i%2?0:3,h:.5,dx:6*cos(i*4),dz:4*sin(i*4),dy:2+i*.53,t:clock,i})
+  fireDebris(e.x,e.z,0)
  }
 }
 function drawFire(){
  if(!smash)return;
  let d=fireFront();
- draw(fireMesh,M(onRoad(d,fireLane*max(0,1-(d-fireStart)/12)),tr(0,1,0),rx(.025*sin(clock*32))))
+ if(fireDeck&&d>=fireDeck.x+fireDeck.len)return;
+ draw(fireMesh,M(onRoad(d,fireLane*max(0,1-(d-fireStart)/12)),tr(0,1+(fireDeck?roofHeight:0),0),rx(.025*sin(clock*32))))
 }
 const halo=batch(()=>{
  for(let i=0;i<16;i++){

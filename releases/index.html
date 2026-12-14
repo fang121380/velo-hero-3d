@@ -302,7 +302,7 @@ const skyProg=program(`out vec2 xy;void main(){xy=vec2(gl_VertexID==1?3.:-1.,gl_
 const main=program(vbase+`
 out vec3 w,n,c;out vec2 st;flat out int k;
 void main(){w=point();vec3 nn=norm;float a=neck*smoothstep(.73,.861,pos.y);nn.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*nn.xz;n=mat3(model)*nn;n.xz=roadRot*n.xz-gradeXZ*n.y;c=col;st=uv;k=int(kind+.5);gl_Position=vp*vec4(w,1);}`,atmos+`
-uniform float sprint,opacity,expiryGlow;
+uniform float sprint,opacity,expiryGlow,trafficFade;
 in vec3 w,n,c;in vec2 st;flat in int k;out vec4 color;
 uniform highp sampler2DShadow shadow; uniform mat4 lv,local; uniform float form,lines;
 uniform vec3 suit,side,trim;
@@ -422,7 +422,7 @@ void main(){
  float fog=1.-exp(-max(0.,dist-4.)*(k==12?.001:k==13?.009:k==16?.009:.0075));
  outc=mix(outc,haze,fog);
  if(lines>.5)outc=mix(outc,vec3(.25,.93,1.),.29);
- outc=min(outc,vec3(.835))+.165*(1.-exp(-max(outc-.835,0.)*6.06));if(opacity>.3&&opacity<.99){float rim=pow(1.-clamp(abs(dot(N,V)),0.,1.),2.);outc=mix(outc,vec3(.32,.14,.88),.48)+vec3(.42,.79,1.)*(.23+1.4*rim);}if(opacity<.99)outc+=.25*vec3(.17,.88,1.)*pow(.5+.5*cos(26.*w.y-8.*time),6.);outc=mix(outc,vec3(1.,.91,.52),expiryGlow);color=vec4(outc,opacity);
+ outc=min(outc,vec3(.835))+.165*(1.-exp(-max(outc-.835,0.)*6.06));if(opacity>.3&&opacity<.99){float rim=pow(1.-clamp(abs(dot(N,V)),0.,1.),2.);outc=mix(outc,vec3(.32,.14,.88),.48)+vec3(.42,.79,1.)*(.23+1.4*rim);}if(opacity<.99)outc+=.25*vec3(.17,.88,1.)*pow(.5+.5*cos(26.*w.y-8.*time),6.);outc=mix(outc,vec3(1.,.91,.52),expiryGlow);color=vec4(outc,opacity*trafficFade);
 }`);
 const shadowSide=matchMedia("(pointer:coarse)").matches?1024:1536;const sm=gl.createTexture(),fb=gl.createFramebuffer();gl.bindTexture(gl.TEXTURE_2D,sm);
 gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,shadowSide,shadowSide);
@@ -1055,6 +1055,7 @@ function render(){if(state!=="home")prepareRoad();
     F=mix(min(2.12,aspect*(2.67-.41*sin(P*sweep))),F,settle)
    }
  }
+ trafficEye=state==='home'?null:eye;
  let look=unit(sub(targetPos,eye)),[V,right,up]=view(eye,look),vp=mm(persp(F,aspect),V);
  let [S,zen,haze,ambient,light,night]=tColor,sun=unit(S),center=tf(base,[0,1,0]),lv=mm(scale(1/6.6,1/6.6,-1/22),view(center,mul(sun,-1))[0]);
  function common(p){use(p);vec('eye',eye);vec('sun',sun);vec('zen',zen);vec('haze',haze);vec('ambient',ambient);vec('light',light);num('time',clock);num('night',night)}
@@ -1078,7 +1079,7 @@ function render(){if(state!=="home")prepareRoad();
  nearby(true);course(true);for(let [obj,m] of parts)draw(obj,mm(bike,m));
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.DEPTH_BUFFER_BIT);
  common(skyProg);gl.bindVertexArray(null);vec('look',look);vec('right',mul(right,aspect/F));vec('up',mul(up,1/F));gl.drawArrays(gl.TRIANGLES,0,3);
- common(main);num("opacity",1);num("sprint",speedFx+1.5*rush);mat('lv',lv);mat('vp',vp);mat('local',view(tf(base,O),tf(base,[0,0,-1],0))[0]);
+ common(main);num("opacity",1);num("trafficFade",1);num("sprint",speedFx+1.5*rush);mat('lv',lv);mat('vp',vp);mat('local',view(tf(base,O),tf(base,[0,0,-1],0))[0]);
  vec('suit',rgb(palettes[form][1]));vec('side',rgb(palettes[form][2]));vec('trim',rgb(palettes[form][3]));num('form',form);num('lines',0);
  if(state==="home"){draw(distanceScene);draw(inland)}else draw(distanceScene,scale(1.12,1,1.12));nearby(false);flock();course(false);num('lines',+wire);
  drawPlayer(parts,bike);suitFX(bike)
@@ -1476,6 +1477,7 @@ function pineAt(x,z,h,snow){
   firLayer(x,y,z,r,h*.36,k,snow)
  }
 }
+const bridgeArchHeadroom=2.34,bridgeTrussHeadroom=2.15,neonCeiling=16.25;
 const arch=batch(()=>{
  for(let s of sides){
   box([0,6,5.25*s],[.95,12,.88],0xe44326,1);
@@ -1517,19 +1519,19 @@ function zoneMesh(i,previewOnly=false){return batch(()=>{
    box([0,5.54,z-1.27*s],[.35,.12,.78],0xffeecb,15)
   }
   if(i===4){
-   cyl([0,5.32,s*4.91],[0,6.91,s*3.3],.36,0x385178,2,6);
-   cyl([0,5.32,s*4.57],[0,6.64,s*3.21],.086,glow,15,6);
+   cyl([0,neonCeiling-1.68,s*4.91],[0,neonCeiling-.09,s*3.3],.36,0x385178,2,6);
+   cyl([0,neonCeiling-1.68,s*4.57],[0,neonCeiling-.36,s*3.21],.086,glow,15,6);
    for(let j of [-3,3])for(let a of sides)
     cyl([j,2.8+a*.49,s*4.88],[j+.62,2.8,s*4.88],.087,0x77efff,15,6);
-   box([0,3.62,5.28*s],[10.57,7.3,.52],0x17253f,1);
-   box([0,3.49,4.94*s],[.41,7.1,.26],0x263450);
+   box([0,neonCeiling/2-.03,5.28*s],[10.57,neonCeiling+.06,.52],0x17253f,1);
+   box([0,neonCeiling/2-.17,4.94*s],[.41,neonCeiling-.02,.26],0x263450);
    box([0,3.3,4.78*s],[.11,5.87,.076],glow,15);
-   for(let h of [1.32,5.6])box([0,h,4.99*s],[10.43,.076,.11],h>2?glow:0xff8042,15)
+   for(let h of [1.32,5.6,10.5,neonCeiling-.7])box([0,h,4.99*s],[10.43,.076,.11],h>2?glow:0xff8042,15)
   }
  }
  if(i===4){
-  box([0,7,0],[10.63,.44,10.4],0x202d4a);
-  for(let s of sides)box([0,6.74,2.73*s],[8,.076,.28],0xb7eaff,15)
+  box([0,neonCeiling,0],[10.63,.44,10.4],0x202d4a);
+  for(let s of sides)box([0,neonCeiling-.26,2.73*s],[8,.076,.28],0xb7eaff,15)
  }
  if(i===5)for(let s of sides)cyl([0,5.4,4.66*s],[0,7,3*s],.09,glow,15)
 })}
@@ -1555,9 +1557,9 @@ function landscape(shadow){
    continue
   }
   if(inGallery(x)){drawGallery(x);draw(roadTrim[stage],pose);continue}
-  district(j,i,pose,shadow);
+  district(j,i,i===2?M(pose,scale(1,bridgeTrussHeadroom,1)):pose,shadow);
   roadside(j,i,pose,shadow);
-  if(i===2&&j%3===0)draw(arch,pose);
+  if(i===2&&j%3===0)draw(arch,M(pose,scale(1,bridgeArchHeadroom,1)));
   if(i===1||i===6)draw(zoneModels[i],M(pose,scale(1,1+.23*sin(j*2.3),j%2?1:1.14)));
   else if(i!==0||j%2===0)draw(zoneModels[i],pose)
  }
@@ -1767,14 +1769,20 @@ function showJunctions(){
   for(let off of [-11,0,14])if(d+off> -2)draw(turnSign[g.dir===1?1:0],onRoad(g.x+off))
  }
 }
-function atCorner(){return bends.find(g=>!g.done&&g.x-travel>0&&(g.alert||(g.x-travel)/roadSpeed()<1.42+(form===4?.24:0)))}
+const cornerLeadTime=()=>1.42+(form===4?.24:0);
+function atCorner(){return bends.find(g=>!g.done&&g.x-travel>0&&(g.alert||(g.x-travel)/roadSpeed()<cornerLeadTime()))}
+function protectLandingTurn(){
+ // Flight controls steer in the air, so a late landing cannot give the full turn cue.
+ const limit=travel+roadSpeed()*cornerLeadTime();
+ for(const g of bends)if(!g.done&&g.x<limit)g.landingGrace=true
+}
 function cornerTick(){
  for(let g of bends){
   if(g.done||travel<g.x)continue;
   g.done=true;
   if(flightActive()||droppingFlight)continue;
   if(g.accepted||glory){turnStreak++;if(glory)points+=250;points+=100+min(turnStreak,5)*25;addLight(13);say('完美转弯 ×'+turnStreak,.81);sfx('perfect')}
-  else{turnStreak=combo=0;damage=form===3?.38:1.29;v*=form===3?.95:.73;if(teaching)say('错过路口 · 自动纠偏',1);sfx('skid')}
+  else if(!g.landingGrace){turnStreak=combo=0;damage=form===3?.38:1.29;v*=form===3?.95:.73;if(teaching)say('错过路口 · 自动纠偏',1);sfx('skid')}
  }
  if(flightActive()||droppingFlight)return;
  let g=atCorner();
@@ -2017,9 +2025,9 @@ const abilities=[
  ['暗影虚化','极速换道、快跳 · 5 秒连续穿过车辆和路障',27,'#c9caff','◈']
 ];
 let defaultForm=0,cds=[0,0,0,0,0],shieldTime=0,lightMeter=0,glory=0,smash=0,phase=0,airReady=false,second=false,jumpBase=0,glide=0,flare=0,turnStreak=0,bends=[],lastMed=-100,lag=0;
-let halfCD=0,fireStart=0,fireLane=0,lightRush=0,airy=false;
+let halfCD=0,fireStart=0,fireLane=0,fireDeck=null,lightRush=0,airy=false;
 function resetAbilities(){
- halfCD=lightRush=fireStart=fireLane=0;airy=false;
+ halfCD=lightRush=fireStart=fireLane=0;fireDeck=null;airy=false;
  form=defaultForm;cds.fill(0);shieldTime=lightMeter=glory=smash=phase=jumpBase=glide=flare=turnStreak=lag=0;
  bends=[];lastMed=-100;queuedGlide=airReady=second=false;closeWheel();$('#deck').hidden=true;style()
 }
@@ -2030,20 +2038,30 @@ function updateAbilities(dt){
  for(let i=0;i<5;i++)cds[i]=max(0,cds[i]-dt);
  shieldTime=max(0,shieldTime-dt);shield=shieldTime>0;
  glory=max(0,glory-dt);phase=max(0,phase-dt);smash=max(0,smash-dt);flare=max(0,flare-dt);lag=max(0,lag-dt);
- glide=max(0,glide-dt);addLight(dt*4);if(firing)burnRoad();
+ glide=max(0,glide-dt);addLight(dt*4);
+ if(firing){burnRoad();if(!smash)fireDeck=null}
 }
 function raiseShield(){shield=true;shieldTime=5;burst(1,14);sfx('shield');say('护盾 · 5 秒',.75)}
+function glideUnavailable(){return flightActive()||droppingFlight||isFlying()}
 function useSkill(){
  if(state!=='play'||cds[form]>0)return;
- if(form===0){if(shield)return say('前盾已开启');raiseShield()}
+ if(form===0&&shield)return say('前盾已开启');
+ if(form===1&&glideUnavailable())return say('飞行中 · 落地后可滑翔');
+ if(form===2&&lightMeter<100)return say('光路能量不足');
+ cds[form]=abilities[form][2];
+ if(form===0)raiseShield();
  if(form===1){
   if(drop||crouching){queuedGlide=true;say('俯身结束后滑翔')}
-  else{if(!jumping&&!isFlying()&&!roofFall)launch(true);beginGlide()}
+  else{if(!jumping&&!roofFall)launch(true);beginGlide()}
  }
- if(form===2){if(lightMeter<100)return say('光路能量不足');lightMeter=0;glory=7;damage=lag=0;say('闪耀领域 · 无敌 7 秒')}
- if(form===3){smash=.52;fireStart=travel;fireLane=lane;burnRoad();sfx('fire');say('烈焰火球 · 全道清障')}
+ if(form===2){lightMeter=0;glory=7;damage=lag=0;say('闪耀领域 · 无敌 7 秒')}
+ if(form===3){
+  smash=.52;fireStart=travel;fireLane=lane;
+  fireDeck=activeRide?.kind==='sky'&&activeRide.landed?activeRide:null;
+  burnRoad();sfx('fire');say('烈焰火球 · 全道清障')
+ }
  if(form===4){phase=5;say('虚化 5 秒')}
- cds[form]=abilities[form][2];flare=.38;burst([1,5,3,0,5][form],15);sfx('skill',form);powerHUD()
+ flare=.38;burst([1,5,3,0,5][form],15);sfx('skill',form);powerHUD()
 }
 function changeForm(i){
  if(!owns(i)||state!=='play'||form===i)return;
@@ -2065,12 +2083,12 @@ function powerHUD(){
  show('#switcher',journey.owned.length>1);
  let [name,desc,total,color,icon]=abilities[form],wait=cds[form],lit=form===2&&lightMeter<100;
  show('#deck',state==='play');
- let skill=el('#skill'),toggle=el('#switcher'),locked=wait>0||lit||(form===0&&shield);
+ let skill=el('#skill'),toggle=el('#switcher'),flying=form===1&&glideUnavailable(),locked=wait>0||lit||flying||(form===0&&shield);
  if(lastForm!==form){
   lastForm=form;el('#deck').style.setProperty('--accent',color);
   label('#skill b',name);label('#switcher b',palettes[form][0]);skill.setAttribute('aria-label',desc)
  }
- label('#skill i',wait?Math.ceil(wait)+'s':lit?floor(lightMeter)+'%':icon);
+ label('#skill i',wait?Math.ceil(wait)+'s':lit?floor(lightMeter)+'%':flying?'飞行中':icon);
  let progress=Math.round((wait?1-wait/total:lit?lightMeter/100:1)*360);
  if(progress!==lastProgress){skill.style.setProperty('--fill',progress+'deg');lastProgress=progress}
  label('#switcher i',$('#choices').hidden?'⇄':'×');
@@ -2248,19 +2266,32 @@ const fireMesh=batch(()=>{
  for(let side of sides)cyl([0,0,0],[-1,0,4.2*side],.24,0xffb21c,15,9,.04)
 });
 function fireFront(){return fireStart+2+104*(1-smash/.52)}
+function fireDebris(x,z,lift){
+ for(let i=0;i<9;i++)bits.push({base:x,z,c:i%2?0:3,h:lift+.5,dx:6*cos(i*4),dz:4*sin(i*4),dy:2+i*.53,t:clock,i})
+}
 function burnRoad(){
  const front=fireFront();
+ // Keep the projectile on its launch surface, even if the rider changes lanes or leaves the deck.
+ if(fireDeck){
+  for(const h of fireDeck.roofHazards){
+   const x=fireDeck.x+h.d;
+   if(h.gone||h.checked||x<fireStart-2.3||x>front)continue;
+   h.gone=true;points+=35;fireDebris(x,h.k*2.7,roofHeight)
+  }
+  return
+ }
  for(let e of rows){
   if(e.pickup||e.type==='end'||e.gone||e.toss!=null||e.x<fireStart-2.3||e.x>front)continue;
   e.gone=e.group.cleared=true;points+=35;
   if(e.challenge?.owner===3&&e.type==='crate'){e.challenge.burned=true;points+=90;cds[3]=max(0,cds[3]-4.5)}
-  for(let i=0;i<9;i++)bits.push({base:e.x,z:e.z,c:i%2?0:3,h:.5,dx:6*cos(i*4),dz:4*sin(i*4),dy:2+i*.53,t:clock,i})
+  fireDebris(e.x,e.z,0)
  }
 }
 function drawFire(){
  if(!smash)return;
  let d=fireFront();
- draw(fireMesh,M(onRoad(d,fireLane*max(0,1-(d-fireStart)/12)),tr(0,1,0),rx(.025*sin(clock*32))))
+ if(fireDeck&&d>=fireDeck.x+fireDeck.len)return;
+ draw(fireMesh,M(onRoad(d,fireLane*max(0,1-(d-fireStart)/12)),tr(0,1+(fireDeck?roofHeight:0),0),rx(.025*sin(clock*32))))
 }
 const halo=batch(()=>{
  for(let i=0;i<16;i++){
@@ -2412,12 +2443,9 @@ function moveTraffic(e){
  }else if(e.dynamic==='buoy'){
   e.z=e.baseZ+.54*sin(phase);e.y=.36+.07*abs(sin(phase*2))
  }else if(e.dynamic==='shutter'){
-  e.y=1.46+1.68*smoothUnit((sin(phase)+.4)/1.3);
-  e.open=e.y>2.08
+  e.y=1.46+1.68*smoothUnit((sin(phase)+.4)/1.3)
  }else if(e.dynamic==='hopper'){
-  e.y=2.65*max(0,sin(phase))**2;
-  // A raised crate can be passed underneath.
-  e.open=e.y>2.08
+  e.y=2.65*max(0,sin(phase))**2
  }else if(e.dynamic==='sweep'){
   e.z=e.baseZ+toward*(.22+1.04*(.5+.5*sin(phase)));
  }else if(e.dynamic==='drone'){
@@ -2426,8 +2454,7 @@ function moveTraffic(e){
   e.y=-1.68*smoothUnit((cos(phase)+.45)/.88);
   e.open=e.y< -1.53
  }else if(e.dynamic==='blade'){
-  e.y=1.65*smoothUnit((sin(phase)+.4)/1.08);
-  e.open=e.y>.57
+  e.y=1.65*smoothUnit((sin(phase)+.4)/1.08)
  }
  if(eta>0&&eta<(form===4?1.98:1.55)&&!e.warned){
   e.warned=true;sfx(e.dynamic==='drum'?'warnUp':e.type==='duck'?'warnLow':'skid')
@@ -2488,18 +2515,27 @@ const warningTile=batch(()=>{
   for(let i=-1;i<=1;i++)under(M(tr(i,.039,a*.42),ry(a*.49)),()=>box(O,[.13,.023,.88],0xff6637,15))
  }
 });
+// Compare the rider's vertical span with the same bounds used by the moving meshes.
+function movingObstacleRange(e,lateral){
+ if(e.dynamic==='shutter')return [e.y+.01,e.y+1.49];
+ if(e.dynamic==='hopper')return [e.y-.03,e.y+.87];
+ if(e.dynamic==='blade'){
+  const tilt=.096*sin(clock*4),middle=1.84+e.y-clamp(lateral,-1.125,1.125)*sin(tilt);
+  const half=.18*cos(tilt)+.23*abs(sin(tilt));
+  return [middle-half,middle+half]
+ }
+ if(e.dynamic==='district'&&stage===3)return [e.y,e.y+2.34];
+ return null
+}
 // The roof, hood and windshield use separate clearances for low cars.
 function roadClearance(e,d){
  if(e.dynamic==='buoy')return e.y+.38;
- if(e.dynamic==='hopper')return e.y+.84;
  if(e.type==='car'){
   if(e.vehicle===2)return 4.04;
   if(e.vehicle===1)return 2.12;
   return abs(d)<.93?.96:.56
  }
- if(e.dynamic==='district')return stage===2?2.71:stage===3?e.y+2.34:districtHeights[stage];
- if(e.dynamic==='blade')return 2.14+e.y;
- if(e.dynamic==='shutter')return 1.5+e.y;
+ if(e.dynamic==='district')return stage===2?2.71:districtHeights[stage];
  if(e.dynamic==='drone')return 2.3+e.y;
  if(e.dynamic==='piston')return 1.55+e.y;
  if(e.type==='wall'&&(e.challenge||e.group?.neck))return Infinity;
@@ -2578,6 +2614,15 @@ const cargoLift=batch(()=>{
  }
  for(const z of [-.33,0,.33])box([-.64,.42,z],[.04,.37,.14],0xffad49,15)
 });
+let trafficEye=null;
+function rearBusVisibility(e,base,shadow){
+ // The obstacle itself still exists: only its colour pass fades just behind the rider.
+ if(shadow||e.vehicle!==2||e.x>=travel||!trafficEye)return 1;
+ const delta=sub(trafficEye,base.slice(12,15));
+ const x=dot(delta,base.slice(0,3)),y=dot(delta,base.slice(4,7)),z=dot(delta,base.slice(8,11));
+ const distance=Math.hypot(max(0,abs(x)-2.46),max(0,.25-y,y-4.12),max(0,abs(z)-1.10));
+ return smoothUnit(distance/.85)
+}
 function drawTraffic(e,p,shadow){
  if(!shadow&&e.x-travel>3&&e.x-travel<62&&sin(clock*10)>.05)
   draw(warningTile,M(onRoad(e.anchor,e.baseZ),rz(Math.atan(incline(e.anchor)))));
@@ -2586,7 +2631,17 @@ function drawTraffic(e,p,shadow){
   case 'buoy':draw(spinBuoy,M(base,tr(0,e.y,0),ry(clock*6)));break;
   case 'hopper':draw(cargoLift,M(base,tr(0,e.y,0)));break;
   case 'shutter':draw(loadingShutter,M(base,tr(0,e.y,0)));break;
-  case 'counter':draw(e.vehicle?fleet[e.vehicle-1]:carMesh,e.vehicle?M(base,ry(P)):M(base,ry(P),scale(.91,.63,1)));break;
+  case 'counter':{
+   const alpha=rearBusVisibility(e,base,shadow);
+   if(!alpha)break;
+   if(alpha<1){
+    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+    num('trafficFade',alpha)
+   }
+   draw(e.vehicle?fleet[e.vehicle-1]:carMesh,e.vehicle?M(base,ry(P)):M(base,ry(P),scale(.91,.63,1)));
+   if(alpha<1){num('trafficFade',1);gl.depthMask(true);gl.disable(gl.BLEND)}
+   break
+  }
   case 'district':draw(localObstacles[stage],stage===4?M(base,tr(0,1,0),rz((travel-e.x)*.6)):M(base,tr(0,e.y,0)));break;
   case 'drum':draw(barrelRoll,M(base,tr(0,.4,0),rz((travel-e.x)*.61)));break;
   case 'sweep':draw(barrier,base);break;
@@ -2600,16 +2655,18 @@ function drawTraffic(e,p,shadow){
   }
  }
 }
+// Decorative ceilings must clear the legitimate shoe-assisted double jump.
+const gallerySpringline=12.7;
 const gallery=[0x4cffeb,0xffd270,0x8cdfff,0xf668ff,0xb9faff].map((tint,i)=>batch(()=>{
  const steelBlue=i===4?0x637e9f:0x263e57;
  for(let s of sides){
-  box([0,2.28,s*4.67],[5.19,4.72,.41],steelBlue,2);
-  for(let h of [.64,3.77])box([0,h,s*4.42],[5.18,.09,.08],tint,15);
+  box([0,(gallerySpringline-.16)/2,s*4.67],[5.19,gallerySpringline+.16,.41],steelBlue,2);
+  for(let h of [.64,3.77,8.2,12.32])box([0,h,s*4.42],[5.18,.09,.08],tint,15);
   for(let h of [1.36,2.9])box([0,h,s*4.46],[4.4,.76,.04],0x0c2539,17)
  }
  for(let j=0;j<16;j++){
   const t=P*(j+.5)/16;
-  under(M(tr(0,4.5+4.63*sin(t),4.63*cos(t)),rx(-t)),()=>{
+  under(M(tr(0,gallerySpringline+4.63*sin(t),4.63*cos(t)),rx(-t)),()=>{
    box(O,[5.23,.97,.31],j%2?steelBlue:0x324f69);
    box([0,0,-.2],[.19,.97,.115],tint,15);
    if(j===5||j===10)box([0,0,-.19],[4.31,.31,.084],cream,15)
@@ -2791,6 +2848,7 @@ function offerRide(){
    e.deckJump=true;e.lift+=j===4?1.21:.78
   }
  }
+ if(kind==='truck'||kind==='trestle')r.deckStars=rows.slice(firstStar);
  linkArcs(firstStar);
  // Keep the entry and the previous safe lane free even if the rider skips the ramp.
  if(!narrow&&!bonusRoutes.includes(kind)&&!['truck','weave','form'].includes(kind)){
@@ -2815,15 +2873,85 @@ function rideCompleted(r){
  if(r.owner===3)return r.variant?r.gravel===3:!!r.burned;
  return r.matched>=7
 }
+// Settle an earned route once, including when free flight skips its exit.
+function finishRide(r){
+ if(r.done)return;
+ r.done=true;
+ if(r===activeRide){
+  if(r.roof)leaveDeck(0);
+  if(r.kind==='sky')leaveDeck(aerialLift(r,r.len));
+  activeRide=null
+ }
+ if(r.scene)finishScene(r);
+ if(!rideCompleted(r))return;
+ routeCredit+=2;points+=300;burst(3,10);sfx('perfect');say('专线完成 · +300 分 · 通关 +2 积分',1.2);
+ if(form===0)cds[0]=max(0,cds[0]-4);
+ if(form===2)addLight(20);
+ if(form===4)phase=max(phase,3);
+ if(r.kind==='ice'||r.kind==='tube')boost=max(boost,1.8);
+ if(r.kind==='weave'&&r.hits===9){boost=max(boost,3);say('追光全收 · 冲刺 3 秒',1)}
+}
+// Prefer a broad reachable window for one jump, not a fixed number of seconds
+// before the summit. This is a cue only: stars and jump physics are unchanged.
+function deckJumpCue(r){
+ const speed=max(1,roadSpeed()),shoes=shoesActive(),air=form===1,quick=form===4;
+ const old=r.jumpCue;
+ if(old&&old.form===form&&old.shoes===shoes&&(travel>=old.x||abs(old.speed-speed)<old.speed*.055))return travel>=old.x;
+ const remaining=(r.deckStars||rows.filter(e=>e.ride===r)).filter(e=>!e.gone&&e.x>=travel-.68);
+ const duration=firstJumpDuration(air,quick)*(shoes?shoeAirtime:1);
+ const power=shoes?shoeJumpPower:1;
+ const stars=remaining.map(e=>({x:e.x,high:e.deckJump,h:e.deckJump?e.lift+.12-surface(r,e.x-r.x):0}));
+ const score=(launchX,s,dropX)=>{
+  let hits=0;
+  for(const e of stars){
+   const near=(e.x-.68-launchX)/s,far=(e.x+.68-launchX)/s;
+   if(!e.high){if(near<=0||far>=min(duration,(dropX-launchX)/s+quickDropDuration))hits++;continue}
+   if(far<=0||near>=duration)continue;
+   const at=q=>firstJumpHeight(firstJumpProgress(q,quick),air,power);
+   const a=clamp(near/duration),b=clamp(far/duration);
+   const lo=min(at(a),at(b)),hi=at(clamp(.5,a,b));
+   if(lo<=e.h+.64&&hi>=e.h-.64)hits++
+  }
+  return hits
+ };
+ const step=.4,limit=r.x+r.len*.62;
+ const start=max(travel,r.x+r.len*.1);
+ function choose(dropX){
+  let best=-1,run=0,longest=0,cue=start;
+  for(let x=start;x<=limit&&x<dropX;x+=step){
+   const nominal=score(x,speed,dropX);
+   const value=10*min(nominal,score(x,speed*.965,dropX),score(x,speed*1.035,dropX))+nominal;
+   if(value<best){run=0;continue}
+   if(value>best){best=value;run=0;longest=0}
+   if(++run>longest){
+    longest=run;cue=x-step*(run-1)*.86
+   }
+  }
+  return {cue,best,dropX}
+ }
+ let plan=choose(Infinity);
+ // At high speed a full, long first jump can span too many ground stars.
+ // When helpful, explicitly cue the existing quick landing after the high row.
+ if(floor(plan.best/10)+r.hits<rideGoal(r)){
+  const lastHigh=stars.findLast(e=>e.high);
+  if(lastHigh){
+   const cut=choose(lastHigh.x+.86);
+   if(cut.best>plan.best)plan=cut
+  }
+ }
+ r.jumpCue={x:plan.cue,dropX:plan.dropX,form,speed,shoes};
+ return travel>=plan.cue
+}
 function rideTick(){
  while(diversions.length){
   const first=diversions[0];
   const clearance=first.kind==='sky'?skyExitClearance:12;
   if(travel<=first.x+first.len+clearance||roofFall&&first===fallJumpRoof)break;
-  diversions.shift()
+  finishRide(first);diversions.shift()
  }
  for(const r of diversions){
   const d=travel-r.x;
+  if(d>=r.len){finishRide(r);continue}
   if(r.bypassed)continue;
   if(flightActive()||droppingFlight){
    if(d<0)break;
@@ -2833,33 +2961,14 @@ function rideTick(){
   }
   if(d<0){
    if(-d<max(18,roadSpeed()*1.32)&&!notice){
-    const dir=r.kind==='weave'?'跟随星线':r.track===to?'保持直行':r.track<to?'← 向左':'向右 →';
+    const entry=r.kind==='relay'?(r.gates?.[0]?.k??r.track):r.track;
+    const dir=r.kind==='weave'?'跟随星线':entry===to?'保持直行':entry<to?'← 向左':'向右 →';
     const target=r.owner===3&&!r.variant?r.bypass:r.track;
     const aim=r.owner===2||r.owner===4&&r.variant||to===target?'':to<target?' →':' ←';
     notice=r.kind==='form'?formCue(r)+aim:rideNames[r.kind]+' · '+dir;cueClass='laneCue'
     if(r.narrow)notice='两侧封闭 · 走中间管道'
    }
    break
-  }
-  if(d>=r.len){
-   if(!r.done){
-    r.done=true;
-    if(r===activeRide){
-     if(r.roof)leaveDeck(0);
-     if(r.kind==='sky')leaveDeck(aerialLift(r,r.len));
-     activeRide=null
-    }
-    if(r.scene)finishScene(r);
-    if(rideCompleted(r)){
-     routeCredit+=2;points+=300;burst(3,10);sfx('perfect');say('专线完成 · +300 分 · 通关 +2 积分',1.2);
-     if(form===0)cds[0]=max(0,cds[0]-4);
-     if(form===2)addLight(20);
-     if(form===4)phase=max(phase,3);
-     if(r.kind==='ice'||r.kind==='tube')boost=max(boost,1.8)
-     if(r.kind==='weave'&&r.hits===9){boost=max(boost,3);say('追光全收 · 冲刺 3 秒',1)}
-    }
-   }
-   continue
   }
   if(r.scene){stepScene(r,d);continue}
   if(r.kind==='form'){
@@ -2886,8 +2995,12 @@ function rideTick(){
   if(r.entered&&(r.kind==='tube'||r.kind==='ice')&&d<r.len*.6){
    notice=duck>.4?'俯身穿行':'↓ 俯身收集中段星星';cueClass='now low'
   }
-  if(r.entered&&(r.kind==='truck'||r.kind==='trestle')&&!jumping&&d<r.len*.5){
-   notice=(r.len*.5-d)/roadSpeed()<.43?'↑ 现在跳':'坡顶星线 · 准备跳跃';cueClass='laneCue'
+  if(r.entered&&(r.kind==='truck'||r.kind==='trestle')){
+   if(jumping&&!drop&&travel>=r.jumpCue?.dropX&&d<r.len*.86){
+    notice='↓ 现在落地';cueClass='now low'
+   }else if(!jumping&&d<r.len*.64){
+    notice=deckJumpCue(r)?'↑ 现在跳':'坡顶星线 · 准备跳跃';cueClass='laneCue'
+   }
   }
  }
 }
@@ -2931,6 +3044,7 @@ function rideInput(dir){
  return false
 }
 function collectRide(e,d,across){
+ if(e.gone)return;
  const r=e.ride;
  if(e.fallback){if(abs(d)<.87&&across<1&&!jumping)collect(e);return}
  if(r.gates?.length){
@@ -2959,7 +3073,8 @@ function collectRide(e,d,across){
  if(!r.entered||abs(d)>.86||across>=1||e.low&&duck<.65)return;
  if(e.deckJump?(!jumping||abs(height+surface(r,e.x-r.x)-e.lift-.12)>.72):jumping)return;
  if(r.kind!=='weave'&&activeRide!==r)return;
- collect(e);r.hits++;
+ collect(e);
+ if(e.type==='coin')r.hits++;
 }
 const rampTile=batch(()=>{
  box([0,-.098,0],[2.06,.2,2.38],0x423f48);
@@ -3204,7 +3319,7 @@ function stepScene(r,d){
   if(d>=roofLanding&&!r.landed){r.landed=true;r.name='屋顶骑行';sfx('land');burst(3,8)}
   if(!r.landed&&r.airHazard)checkAirHazard(r.airHazard);
   for(const h of r.roofHazards){
-   if(h.checked||d<h.d)continue;h.checked=true;
+   if(h.gone||h.checked||d<h.d)continue;h.checked=true;
    if(abs(lane-h.k*2.7)<1.2){
     const duckSafe=h.kind==='pipe'&&duck>.66&&!jumping;
     const jumpSafe=height+flightLift>=({truck:1.54,tube:1.46,pipe:2.05,barrier:clearance.wall,cone:clearance.cone}[h.kind]);
@@ -3303,13 +3418,15 @@ function drawScene(r,shadow){
   if(r.bypassed)return;
   if(r.airHazard&&!r.landed&&!flightActive()&&(!r.decided||r.entered))drawAirHazard(r.airHazard);
   if(d<0)draw(flightPad,M(at(0),rz(Math.atan(incline(r.x)))));
-  for(let x=roofLanding+2;x<r.len;x+=4){
+  for(let start=roofLanding;start<r.len;start+=4){
+   const width=min(4,r.len-start),x=start+width/2;
    if(x<d-12||x>d+(shadow?14:102))continue;
-   const slope=incline(r.x+x);
-   draw(roofModule,M(at(x,roofHeight,0),rz(Math.atan(slope)),scale(Math.hypot(1,slope),1,1)));
-   if((x-roofLanding-2)%16===0)draw(roofSupport,at(x,0,0))
+   const slope=incline(r.x+x),stretch=width<4?width/4.12:1;
+   // Fit the final partial tile to the deck exit instead of leaving it unsupported.
+   draw(roofModule,M(at(x,roofHeight,0),rz(Math.atan(slope)),scale(Math.hypot(1,slope)*stretch,1,1)));
+   if((start-roofLanding)%16===0)draw(roofSupport,at(x,0,0))
   }
-  for(const h of r.roofHazards)if(h.d>d-3&&h.d<d+100){
+  for(const h of r.roofHazards)if(!h.gone&&h.d>d-3&&h.d<d+100){
    const p=at(h.d,roofHeight,h.k*2.7);
    if(h.kind==='truck')draw(dumpBed,M(p,scale(.42,.56,.5)));
    else if(h.kind==='tube'){
@@ -3736,6 +3853,7 @@ function updateBonusRoad(speed,dt=0){
   if(!bonusTime(kind)){delete nextBonus[kind];continue}
   populateBonus(kind,speed)
  }
+ const floorHeight=activeRide?.roof?tubeRoof:0;
  for(const e of bonusRoad){
   const d=e.x-travel;
   if(!bonusTime(e.kind))continue;
@@ -3744,7 +3862,7 @@ function updateBonusRoad(speed,dt=0){
    if(d<=.86)collect(e);
    continue
   }
-  if(abs(d)>.94||abs(lane-e.z)>1.06||jumping||height>.8)continue;
+  if(abs(d)>.94||abs(lane-e.z)>1.06||jumping||height-floorHeight>.8)continue;
   if(e.kind==='boost'){collect(e);continue}
   e.gone=true;
   if(e.kind==='guard'){
@@ -3795,7 +3913,7 @@ function updateFlightHeight(dt){
  if(droppingFlight){
   dropTime+=dt;
   flightLift=flightStart*(1-smoothUnit(dropTime/.42));
-  if(!flightLift){droppingFlight=false;rebound=.7;sfx('land');burst(3,9,.1)}
+  if(!flightLift){droppingFlight=false;protectLandingTurn();rebound=.7;sfx('land');burst(3,9,.1)}
   return
  }
  if(!flightActive()){flightLift=0;return}
@@ -3811,7 +3929,7 @@ function finishCruise(){
   activeRide=deck;deck.entered=deck.landed=true;deck.name='屋顶骑行';
   for(const h of [...deck.roofHazards,...deck.roofBoosts])if(h.d<=travel-deck.x)h.checked=true
  }
- flightLift=0;flightHazards=[];rebound=.55;inv=max(inv,.8);sfx('land')
+ protectLandingTurn();flightLift=0;flightHazards=[];rebound=.55;inv=max(inv,.8);sfx('land')
 }
 function dropFlight(){
  const r=activeRide;
@@ -3894,9 +4012,34 @@ function takeActivity(k){
  activityTime[k]=activityDurations[k];
  planDelay=0;say(activityNames[k]+' · '+activityDurations[k]+' 秒',1.55);sfx('perfect');burst(5,10)
 }
+function landedShoeRoof(){
+ const r=activeRide;
+ return r?.kind==='sky'&&r.landed&&!r.bypassed&&travel>=r.x+roofLanding&&travel<r.x+r.len?r:null
+}
+function roofShoeSlot(r,speed,time){
+ const span=speed*.36,hazardMargin=max(7,speed*.17);
+ const start=max(r.x+roofLanding+6+span,travel+max(15,speed*.78),activityNext.shoes||0);
+ const end=min(r.x+r.len-max(6,speed*.17)-span,lengthM-15,travel+min(155,speed*(time-.18))-span);
+ for(let x=start;x<=end;x+=max(1,speed*.045)){
+  const d=x-r.x;
+  if(activityItems.some(e=>e.deck===r&&abs(e.x-x)<speed*.56+span))continue;
+  for(const k of [to,0,-1,1]){
+   if(abs(k-to)>1)continue;
+   const z=k*2.7;
+   if(r.roofHazards.some(h=>!h.gone&&!h.checked&&h.k===k&&abs(h.d-d)<span+hazardMargin)||
+      r.roofBoosts.some(h=>!h.checked&&h.k===k&&abs(h.d-d)<span+3.2)||
+      rows.some(e=>e.ride===r&&e.roofPickup&&!e.gone&&abs(e.z-z)<1.4&&abs(e.x-x)<span+3.2)||
+      bonusRoad.some(e=>!e.gone&&abs(e.z-z)<1.4&&abs(e.x-x)<span+1.4))continue;
+   return {kind:'shoes',x,z,deck:r}
+  }
+ }
+ return null
+}
 // Reserve a complete airborne coin line inside a generated gap.
 function activitySlot(k,speed,time){
  if(!activityNames[k])return null;
+ const deck=k==='shoes'&&landedShoeRoof();
+ if(deck)return roofShoeSlot(deck,speed,time);
  const clearance=max(8,speed*.43),span=speed*(k==='flight'?.44:.36);
  const end=min(lengthM-15,nextRow-clearance-span,travel+min(155,speed*(time-.18))-span);
  const climb=k==='flight'?max(.82,riseTime+.38-(activityDurations.flight-time)):0;
@@ -3983,8 +4126,9 @@ function updateActivities(dt,speed){
  }
  if(!Object.keys(activityTime).length){activityItems=[];return}
  if((planDelay-=dt)<=0){planDelay=.14;planActivities(max(12,speed))}
+ const deck=landedShoeRoof();
  activityItems=activityItems.filter(e=>{
-  if(!activityTime[e.kind]||e.gone)return false;
+  if(!activityTime[e.kind]||e.gone||e.deck&&e.deck!==deck)return false;
   const d=e.x-travel;
   if(d<-.98)return false;
   if(e.type==='coin'&&magnet&&e.kind==='shoes'&&d<=22){
@@ -3995,7 +4139,8 @@ function updateActivities(dt,speed){
       abs(height+flightLift-e.lift)<1.02)hitActivity(e)
   }else{
    e.pull=0;
-   if(abs(d)<.97&&abs(lane-e.z)<1.04&&!activeRide&&!roofFall&&
+   // height is the jump above the current riding surface, separate from the roof's rideLift.
+   if(abs(d)<.97&&abs(lane-e.z)<1.04&&(!activeRide||e.deck===deck)&&!roofFall&&
       jumping&&abs(height-e.lift)<.92)hitActivity(e)
   }
   return !e.gone
@@ -4012,12 +4157,14 @@ function drawActivities(shadow){
   if(e.x-travel>(shadow?10:85))continue;
   const m=e.pull||0,p=onRoad(mix(e.x,travel,m),mix(e.z,lane,m));
   if(e.type==='coin'){
-   const liveHeight=e.flight?height+flightLift:height;
-   draw(starMesh,M(p,tr(0,mix(1+e.lift,.9+liveHeight,m),0),ry(-P/2+.32*sin(clock*4+e.x)),scale(e.flight?.92:.82,e.flight?.92:.82,e.flight?.92:.82)));
+   const floor=e.deck?roofHeight:0;
+   const liveHeight=height+(e.flight?flightLift:floor);
+   draw(starMesh,M(p,tr(0,mix(1+e.lift+floor,.9+liveHeight,m),0),ry(-P/2+.32*sin(clock*4+e.x)),scale(e.flight?.92:.82,e.flight?.92:.82,e.flight?.92:.82)));
   }
  }
 }
 
+let graphicsLost=false,reviveSpent=0;
 let state='home',stage=0,height=0,pitchJump=0,jumping=0,life=1,shield=false,charge=0,coins=0,points=0,inv=0,to=0,rows=[],lengthM=0,until=0,tip='',best=[];
 const magnetDuration=3;
 let combo=0,longest=0,boost=0,magnet=0,shock=0,kick=0,tremor=0,rush=0,sideHit=1,damage=0,elapsed=0,totalCoins=0,safeLine=[];
@@ -4087,10 +4234,11 @@ let nextTurn=firstTurn,nextRow,rowIndex,routeLane,mirror,lastAction,lastGap,next
 const pickupKinds=['guard','shoes','flight','magnet','boost','cool','wind'];
 const basicPickups=['guard','magnet','boost','wind','cool'];
 let nextFlightX,nextRoofX,nextShoesX;
+let lastRoadPickup='',roadPickupStreak=0;
 // All sources share distance limits, including roof drops and mystery boxes.
 function choosePickup(x,source,allowShoes=true){
  const progress=difficultyAt(x);
- const basic=source==='road'?[...basicPickups,'mystery']:source==='roof'?['guard','magnet','boost','cool']:basicPickups;
+ const basic=source==='road'?[...basicPickups,'mystery'].filter(k=>roadPickupStreak<2||k!==lastRoadPickup):source==='roof'?['guard','magnet','boost','cool']:basicPickups;
  const canFly=x>=nextFlightX&&x<nextRoofX-820&&x<lengthM-900&&
   (source!=='box'||canOfferActivity('flight'));
  if(canFly&&randRow()<.12+.16*progress){
@@ -4115,7 +4263,10 @@ function randRow(){
 function pickOne(list){return list[floor(randRow()*list.length)]}
 function placePickup(x,k,kind){
  put(x,k,kind);
- nextPickupX=x+mix(48,112,randRow())+12*difficultyAt(x)
+ roadPickupStreak=kind===lastRoadPickup?roadPickupStreak+1:1;
+ lastRoadPickup=kind;
+ // This is an earliest allowed position, not a fixed spawn point.
+ nextPickupX=x+mix(64,132,randRow())+12*difficultyAt(x)
 }
 function put(x,i,type,all=false,group=-1){
  let e={x,anchor:x,z:i*2.7*mirror,type,all,group,pickup:type==='coin'||type==='mystery'||Object.hasOwn(pickupRewards,type)};
@@ -4133,8 +4284,10 @@ function generate(){
  nextRoofX=lengthM*mix(.17,.23,randRow());
  nextFlightX=lengthM*mix(.25,.31,randRow());
  nextTurn=firstTurn;
- for(let d=10;d<=70;d+=5)put(d,0,'coin');
- const opening=pickOne(basicPickups),at=mix(77,91,randRow());
+ lastRoadPickup='';roadPickupStreak=0;
+ // Keep the opening on the safe middle lane, but vary the trail and power-up anew.
+ for(let d=10;d<=70;d+=5)put(d+mix(-1.6,1.6,randRow()),0,'coin');
+ const opening=pickOne(basicPickups),at=mix(74,97,randRow());
  placePickup(at,pickOne([-1,0,1]),opening);
  extendCourse()
 }
@@ -4245,9 +4398,10 @@ function extendCourse(){
   const approach=nextTurn-turnSpeed*2.1;
   if(nextRow>approach&&approach-x>1.47*cruise)nextRow=approach;
   const latest=min(1.1,(nextRow-x)/cruise-.55);
-  if(x>=nextPickupX&&latest>=.55){
-   // Keep space to land, collect the item, then react to the next hazard.
-   const at=x+mix(.55,latest,randRow())*cruise;
+  const pickupStart=max(x+.55*cruise,nextPickupX),pickupEnd=x+latest*cruise;
+  if(pickupEnd>pickupStart&&pickupEnd<lengthM-12){
+   // Draw from the legal part of the gap, not just the row after the random marker.
+   const at=mix(pickupStart,pickupEnd,randRow());
    const exit=at+3.2*cruise;
    const allowShoes=exit<=approach&&lengthM-x>=6*cruise;
    const kind=choosePickup(at,'road',allowShoes);
@@ -4329,6 +4483,8 @@ function clearEffects(){
  $('#guide').hidden=true;$('#hit').getAnimations?.().forEach(x=>x.cancel());applyVolume()
 }
 function start(){
+ if(graphicsLost)return;
+ reviveSpent=0;
  clearEffects();$('#pause').disabled=false;document.body.className='';$('#menu').hidden=$('#overlay').hidden=true;$('#hud').hidden=$('#meters').hidden=false;
  state='play';life=1;coins=points=charge=to=travel=lane=pathAngle=clock=jumping=inv=height=pitchJump=lean=steer=frontTurn=0;v=pedalPhase=runPhase=0;chase=1;impactFloor=recovery=cleanRun=maxClean=0;generate();prev=0;
  zone=sector=tracks[stage].offset;day=zones[zone][1];
@@ -4336,19 +4492,22 @@ function start(){
  hud();sfx('start')
 }
 function menu(){
+ if(graphicsLost)return;
+ reviveSpent=0;
  clearEffects();state='home';zone=areaAt(0);day=zones[zone][1];tColor=lighting[day].slice();document.body.className='home';$('#menu').hidden=false;$('#overlay').hidden=$('#hud').hidden=$('#meters').hidden=true;
  $('#msg').textContent='';lane=1.32;lean=height=pitchJump=steer=0;travel=frontTurn=pathAngle=clock=0;v=5;
  refreshMenu()
 }
 function panel(mode){
+ if(mode==='win')reviveSpent=0;
  closeWheel();$('#deck').hidden=true;state=mode;forcePaint=true;swipes.clear();buffer=0;
  $('#overlay').hidden=false;$('#msg').textContent='';$('#guide').hidden=true;
  results(mode)
 }
-function resume(){state='play';warmStart=.53;$('#overlay').hidden=true;prev=0;applyVolume();sfx('resume')}
+function resume(){if(graphicsLost)return;state='play';warmStart=.53;$('#overlay').hidden=true;prev=0;applyVolume();sfx('resume')}
 function revive(){
- if(state!=='fail'||journey.wallet<reviveCost)return;
- journey.wallet-=reviveCost;persist();
+ if(graphicsLost||state!=='fail'||journey.wallet<reviveCost)return;
+ journey.wallet-=reviveCost;reviveSpent+=reviveCost;persist();
  stopTake();life=1;clock=elapsed;inv=3;crashName='';slowUntil=0;chaseView=null;
  v=min(50,paceAt(travel))/3.6;
  shock=kick=tremor=damage=lag=chase=closeChase=impactFloor=recovery=0;
@@ -4370,7 +4529,24 @@ function captureJumpBoost(){
  jumpTimeScale=boosted?shoeAirtime:1;
  return boosted
 }
-function jumpDuration(){return (second?.86:airy?.69:quickJump?.51:.61)*jumpTimeScale}
+const firstJumpDuration=(air,quick)=>air?.69:quick?.51:.61;
+const firstJumpProgress=(q,quick)=>quick?q+.13*sin(q*T):q;
+const firstJumpHeight=(q,air,power)=>(air?5.85:4.84)*power*q*(1-q);
+function jumpDuration(){return (second?.86:firstJumpDuration(airy,quickJump))*jumpTimeScale}
+function startQuickDrop(){
+ buffer=0;
+ if(drop)return;
+ glide=0;airReady=false;drop=.001;dropFrom=height;sfx('drop')
+}
+const quickDropDuration=.109;
+function advanceQuickDrop(dt){
+ drop+=dt;height=dropFrom*max(0,1-(drop/quickDropDuration)**1.45);
+ pitchJump=mix(pitchJump,-.115,1-exp(-33*dt))
+}
+function updateDuck(dt){
+ const down=crouching||drop;
+ duck=mix(duck,down?1:0,1-exp(-dt*(down?31:24)))
+}
 function launch(silent=false){
  captureJumpBoost();
  quickJump=form===4;airy=airReady=form===1;second=false;jumpBase=0;jumping=.001;drop=crouching=buffer=rebound=0;
@@ -4379,7 +4555,8 @@ function launch(silent=false){
 function input(dir){
  if(state!=='play'||elapsed<introEnd)return;
  if(roofFall&&(dir===0||dir===2)){
-  if(dir===0&&fallJumpRoof&&fallJumpCount<(form===1?2:1)){
+  if(dir===2)startQuickDrop();
+  else if(!drop&&fallJumpRoof&&fallJumpCount<(form===1?2:1)){
    const doubleJump=fallJumpCount>0;
    fallJumpCount++;
    fallOrigin=height;
@@ -4407,7 +4584,7 @@ function input(dir){
   else if(drop||jumping>.47)buffer=.135
  }else if(dir===2){
   buffer=0;
-  if(jumping&&!drop){glide=0;airReady=false;drop=.001;dropFrom=height;sfx('drop')}
+  if(jumping)startQuickDrop()
   else if(!jumping){if(!crouching)sfx('duck');crouching=.64}
  }else{
   let g=atCorner();if(g&&!g.accepted&&dir===g.dir){g.accepted=true;sfx('resume');return}
@@ -4417,39 +4594,48 @@ function input(dir){
 }
 function action(dt){
  buffer=max(0,buffer-dt);rebound=max(0,rebound-7*dt);crouching=max(0,crouching-dt);
+ if(queuedGlide&&glideUnavailable()){queuedGlide=false;cds[1]=0}
  if(queuedGlide&&!crouching&&!drop){
   queuedGlide=false;
   if(!jumping&&!isFlying()&&!roofFall)launch(true);
   beginGlide()
  }
  if(roofFall){
-  height=max(0,fallOrigin+fallLaunch*roofFall-13*roofFall*roofFall);
-  pitchJump=clamp((fallLaunch-26*roofFall)*.019,-.16,.12);
-  roofFall+=dt*(glide>0?.35:1)/jumpTimeScale;
-  if(!height){roofFall=jumping=pitchJump=glide=0;fallJumpRoof=null;second=false;jumpPower=jumpTimeScale=1;rebound=.55;sfx('land')}
+  if(drop)advanceQuickDrop(dt);
+  else{
+   height=max(0,fallOrigin+fallLaunch*roofFall-13*roofFall*roofFall);
+   pitchJump=clamp((fallLaunch-26*roofFall)*.019,-.16,.12);
+   roofFall+=dt*(glide>0?.35:1)/jumpTimeScale
+  }
+  if(!height){
+   if(drop)crouching=.62;
+   roofFall=jumping=pitchJump=glide=drop=0;fallJumpRoof=null;
+   second=false;jumpPower=jumpTimeScale=1;rebound=.55;sfx('land')
+  }
+  updateDuck(dt);
   return
  }
  if(jumping){
   let duration=jumpDuration();
   jumping=glide?min(duration*.5,jumping+dt):jumping+dt;
   let q=min(1,jumping/duration);
-  if(drop){drop+=dt;height=dropFrom*max(0,1-(drop/.109)**1.45);pitchJump=mix(pitchJump,-.115,1-exp(-33*dt))}
+  if(drop)advanceQuickDrop(dt);
   else{
    // Keep a broad clearance window while speeding up takeoff and landing.
-   if(quickJump&&!second)q+=.13*sin(q*T);
+   if(!second)q=firstJumpProgress(q,quickJump);
    const roofBase=activeRide?.roof?tubeRoof:0;
-   let arc=second?jumpBase*(1-q)+roofBase*q+10.8*jumpPower*q*(1-q):roofBase+(airy?5.85:4.84)*jumpPower*q*(1-q);
+   let arc=second?jumpBase*(1-q)+roofBase*q+10.8*jumpPower*q*(1-q):roofBase+firstJumpHeight(q,airy,jumpPower);
    let floating=glide&&q>=.5;
    height=floating?mix(height,arc+.045*sin(clock*7),1-exp(-dt*14)):arc;
    pitchJump=mix(pitchJump,(second?.32:.16)*sin(q*T),1-exp(-dt*33))
   }
-  if(drop?drop>=.109:q>=1){
+  if(drop?drop>=quickDropDuration:q>=1){
    if(drop)crouching=.62;
    glide=jumpBase=jumping=drop=0;height=activeRide?.roof?tubeRoof:0;second=airReady=false;jumpPower=jumpTimeScale=1;rebound=airy?.44:1;sfx('land');burst(3,4,.09);
    if(buffer>0)launch()
   }
  }else pitchJump=mix(pitchJump,-.026*rebound,1-exp(-28*dt));
- duck=mix(duck,crouching||drop?1:0,1-exp(-dt*(crouching||drop?31:24)));
+ updateDuck(dt);
 }
 function collect(e){
  if(e.gone)return;
@@ -4538,7 +4724,7 @@ function collide(e){
  ],{duration:480,easing:'ease-out'});
  if(!life){label('#km',0);state='fall';$('#pause').disabled=true}
 }
-function tick(dt,played=dt){
+function tick(dt){
  if(state==='home'){clock+=dt;travel+=5*dt;pathAngle=travel/(radius-lane);frontTurn=travel/R;if(!homeManual)angle=.77+.105*sin(clock*.63);return}
  if(state==='fall'){
   clock+=dt;shock=max(0,shock-dt);tremor=shock/.46;kick=sideHit*tremor*.43*sin(25*shock);
@@ -4546,7 +4732,7 @@ function tick(dt,played=dt){
   if(clock-elapsed>.42)panel('fail');return
  }
  if(state!=='play')return;
- elapsed+=played;clock=elapsed;
+ elapsed+=dt;clock=elapsed;
  updateAbilities(dt);inv=max(0,inv-dt);shock=max(0,shock-dt);damage=max(0,damage-dt);
  const cruising=flightActive();
  const magnetExpired=magnet>0&&magnet<=dt+1e-9;
@@ -4571,8 +4757,8 @@ function tick(dt,played=dt){
   const acceleration=v<threshold?threshold/2.3:chase>0?6.8:4.6;
   v=min(wanted,v+dt*acceleration)
  }
- if(v>impactFloor)impactFloor=0;
  closeChase=max(0,closeChase-dt);
+ if(v>impactFloor||(!recovery&&!closeChase))impactFloor=0;
  chase=underPursuit()?1:max(0,chase-dt/1.65);
  const motion=roadSpeed();
  const cadence=motion/(R*ratio);
@@ -4680,17 +4866,23 @@ function tick(dt,played=dt){
    if(abs(d)<.94&&(across<1||e.pull))collect(e);
    continue
   }
-  if(flightActive())continue;
   let limit=e.type==='car'?[1.6,1.87,2.46][e.vehicle||0]:e.type==='truck'?2.21:e.type==='crate'?1.13:e.type==='pool'?1.08:.79;
-  if(e.group.hit||abs(d)>limit||across>(e.all?1.4:e.type==='crate'?1.06:e.type==='car'?1.21:1.27)||inv)continue;
-  if(['duck','flag','pipe'].includes(e.type)&&duck>.78&&!jumping)continue;
-  if(e.dynamic==='district'&&stage===3&&e.y>1.63&&duck>.78&&!jumping)continue;
-  if(height+flightLift>=roadClearance(e,d)){
-   if(e.type==='tall'&&second&&!e.vaulted&&abs(d)<.4){
-    if(e.challenge)e.challenge.vaulted=true;
-    e.vaulted=true;points+=180;cds[1]=max(0,cds[1]-3);say('飞越高墙 · +180 分',.85);sfx('perfect')
+  if(d< -limit&&e.vaultCandidate&&!e.group.hit&&!e.phased&&!e.vaulted){
+   if(e.challenge)e.challenge.vaulted=true;
+   e.vaulted=true;points+=180;cds[1]=max(0,cds[1]-3);say('飞越高墙 · +180 分',.85);sfx('perfect')
+  }
+  if(flightActive()||e.group.hit||abs(d)>limit||across>(e.all?1.4:e.type==='crate'?1.06:e.type==='car'?1.21:1.27)||inv)continue;
+  const vertical=movingObstacleRange(e,lane-e.z);
+  if(vertical){
+   const feet=height+flightLift+rideLift(travel)+elevation(travel)-elevation(e.x);
+   const head=feet+1.96-.59*duck;
+   if(head<=vertical[0]||feet>=vertical[1])continue
+  }else{
+   if(['duck','flag','pipe'].includes(e.type)&&duck>.78&&!jumping)continue;
+   if(height+flightLift>=roadClearance(e,d)){
+    if(e.type==='tall'&&second&&abs(d)<.4)e.vaultCandidate=true;
+    continue
    }
-   continue
   }
   if(phaseThrough(e))continue;
   if(['stone','leaves','bump'].includes(e.type)){
@@ -4722,7 +4914,12 @@ function hud(){powerHUD();
  const elevated=flightActive()||flightLift>.08||activeRide?.kind==='sky'||activeRide?.roof||roofFall||height>1.8;
  if(elevated&&msg.parentNode!==notes)notes.append(msg);
  else if(!elevated&&clock>=until&&msg.parentNode===notes)el('#meters').after(msg);
- label('#msg',clock<until?tip:'');
+ const onRamp=activeRide?.kind==='truck'||activeRide?.kind==='trestle';
+ const rampCue=onRamp&&(notice==='↑ 现在跳'||notice==='↓ 现在落地')?notice:'';
+ label('#msg',rampCue||(clock<until?tip:''));
+ msg.classList.toggle('laneCue',rampCue==='↑ 现在跳');
+ msg.classList.toggle('now',rampCue==='↓ 现在落地');
+ msg.classList.toggle('low',rampCue==='↓ 现在落地');
  show('#slowdown',!!life&&clock<slowUntil);
  label('#km',speedKmh(v));
  label('#score',points+' 分');label('#combo',combo>1?combo+' 连击':'');
@@ -4744,7 +4941,7 @@ function style(){
 }
 initJourney();
 $('#start').onclick=$('#again').onclick=start;pressNow($('#pause'),()=>panel('pause'));$('#back').onclick=menu;
-$('#next').onclick=()=>{if(state==='pause')return resume();if(state==='win'){if(stage===4){menu();return openBook(true)};stage++}start()};
+$('#next').onclick=()=>{if(graphicsLost)return location.reload();if(state==='pause')return resume();if(state==='win'){if(stage===4){menu();return openBook(true)};stage++}start()};
 canvas.onpointerdown=e=>{
  if(state==='home'&&e.button===0&&!homeDrag){
   homeDrag={id:e.pointerId,x:e.clientX,y:e.clientY};
@@ -4782,7 +4979,9 @@ canvas.onpointerup=e=>{swipe(e);endPointer(e)};
 canvas.onlostpointercapture=canvas.onpointercancel=endPointer;
 canvas.oncontextmenu=e=>e.preventDefault();
 addEventListener('keydown',e=>{
- if(e.repeat||$('#atlas').open)return;
+ if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||graphicsLost||$('#atlas').open)return;
+ const control=e.target instanceof Element&&e.target.closest('button,input,textarea,select,summary,a[href],[contenteditable]:not([contenteditable="false"])');
+ if(control&&(e.code==='Space'||control.matches('input,textarea,select,[contenteditable]')))return;
  if(e.code==='KeyM'){$('#mute').click();return}
  let d={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1,Space:0,ArrowUp:0,KeyW:0,KeyS:2,ArrowDown:2}[e.code];
  if(d!=null&&state!=='pause'){e.preventDefault();if(state==='home'&&e.code==='Space')start();else input(d)}
@@ -4800,9 +4999,24 @@ addEventListener('resize',()=>{
  if(lastOrientation!==orientation&&state==='play')panel('pause');
  lastOrientation=orientation
 });
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(state==='play')panel('pause')});
-canvas.addEventListener('webglcontextrestored',()=>location.reload());
+canvas.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();
+ if(graphicsLost)return;
+ graphicsLost=true;
+ const refund=reviveSpent;
+ reviveSpent=0;
+ if(refund&&['play','pause','fall','fail'].includes(state)){journey.wallet+=refund;persist()}
+ state='pause';closeWheel();swipes.clear();stopTake();applyVolume();
+ if($('#atlas').open)$('#atlas').close();
+ for(const id of ['#deck','#guide','#mixers','#revive','#back','#again','#pause'])$(id).hidden=true;
+ $('#overlay').hidden=false;$('#msg').textContent='';
+ $('#stars').textContent='';$('#panel h2').textContent='画面连接中断';
+ const saved=pref('Journey1','')===JSON.stringify(journey);
+ $('#panel p').textContent='本局已停止。'+(refund?(saved?'已退回本局 '+refund+' 复活积分。':'本次页面已退回 '+refund+' 积分，但浏览器未能保存。'):'')+'请重新加载游戏。';
+ $('#next').textContent='重新加载'
+});
 function loop(now){
+ if(graphicsLost){requestAnimationFrame(loop);return}
  const played=prev?max(0,(now-prev)/1000):0;
  let dt=min(played,.16);prev=now;
  if(!forcePaint&&['pause','win','fail'].includes(state)){engineAudio();requestAnimationFrame(loop);return}
@@ -4817,7 +5031,7 @@ function loop(now){
  }
  const rate=(state==='play'&&!$('#choices').hidden) ? .035 : 1;
  dt*=rate;
- let steps=Math.ceil(dt*144);for(let i=0;i<steps;i++)tick(dt/steps,played*rate/steps);
+ let steps=Math.ceil(dt*144);for(let i=0;i<steps;i++)tick(dt/steps);
  if(state==='play'||state==='fall')hud();
  let blend=1-exp(-(state==='home'?4:.95)*dt);
  tColor=tColor.map((x,i)=>i<5?lerp(x,lighting[day][i],blend):mix(x,lighting[day][i],blend));

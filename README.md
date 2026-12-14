@@ -54,3 +54,5 @@
 
 可执行 python -m http.server 4173 --bind 127.0.0.1 --directory releases 预览。有本机 Chrome 时，node check4.cjs 检查五区通关、速度、音频、技能和不同视口，node multi-touch.cjs 检查多指操作。
 
+
+`node check-audit-integration.cjs` 验证两个发布入口是否一致、公开环境与本机解锁规则、键盘焦点，以及五关 × 五形态的无障碍完赛与单次结算。它不会替代带障碍的完整赛程测试。默认使用本机 Chrome；可用环境变量 `CHROME_BIN` 指定其他 Chromium 浏览器路径。

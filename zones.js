@@ -30,6 +30,7 @@ function pineAt(x,z,h,snow){
   firLayer(x,y,z,r,h*.36,k,snow)
  }
 }
+const bridgeArchHeadroom=2.34,bridgeTrussHeadroom=2.15,neonCeiling=16.25;
 const arch=batch(()=>{
  for(let s of sides){
   box([0,6,5.25*s],[.95,12,.88],0xe44326,1);
@@ -71,19 +72,19 @@ function zoneMesh(i,previewOnly=false){return batch(()=>{
    box([0,5.54,z-1.27*s],[.35,.12,.78],0xffeecb,15)
   }
   if(i===4){
-   cyl([0,5.32,s*4.91],[0,6.91,s*3.3],.36,0x385178,2,6);
-   cyl([0,5.32,s*4.57],[0,6.64,s*3.21],.086,glow,15,6);
+   cyl([0,neonCeiling-1.68,s*4.91],[0,neonCeiling-.09,s*3.3],.36,0x385178,2,6);
+   cyl([0,neonCeiling-1.68,s*4.57],[0,neonCeiling-.36,s*3.21],.086,glow,15,6);
    for(let j of [-3,3])for(let a of sides)
     cyl([j,2.8+a*.49,s*4.88],[j+.62,2.8,s*4.88],.087,0x77efff,15,6);
-   box([0,3.62,5.28*s],[10.57,7.3,.52],0x17253f,1);
-   box([0,3.49,4.94*s],[.41,7.1,.26],0x263450);
+   box([0,neonCeiling/2-.03,5.28*s],[10.57,neonCeiling+.06,.52],0x17253f,1);
+   box([0,neonCeiling/2-.17,4.94*s],[.41,neonCeiling-.02,.26],0x263450);
    box([0,3.3,4.78*s],[.11,5.87,.076],glow,15);
-   for(let h of [1.32,5.6])box([0,h,4.99*s],[10.43,.076,.11],h>2?glow:0xff8042,15)
+   for(let h of [1.32,5.6,10.5,neonCeiling-.7])box([0,h,4.99*s],[10.43,.076,.11],h>2?glow:0xff8042,15)
   }
  }
  if(i===4){
-  box([0,7,0],[10.63,.44,10.4],0x202d4a);
-  for(let s of sides)box([0,6.74,2.73*s],[8,.076,.28],0xb7eaff,15)
+  box([0,neonCeiling,0],[10.63,.44,10.4],0x202d4a);
+  for(let s of sides)box([0,neonCeiling-.26,2.73*s],[8,.076,.28],0xb7eaff,15)
  }
  if(i===5)for(let s of sides)cyl([0,5.4,4.66*s],[0,7,3*s],.09,glow,15)
 })}
@@ -109,9 +110,9 @@ function landscape(shadow){
    continue
   }
   if(inGallery(x)){drawGallery(x);draw(roadTrim[stage],pose);continue}
-  district(j,i,pose,shadow);
+  district(j,i,i===2?M(pose,scale(1,bridgeTrussHeadroom,1)):pose,shadow);
   roadside(j,i,pose,shadow);
-  if(i===2&&j%3===0)draw(arch,pose);
+  if(i===2&&j%3===0)draw(arch,M(pose,scale(1,bridgeArchHeadroom,1)));
   if(i===1||i===6)draw(zoneModels[i],M(pose,scale(1,1+.23*sin(j*2.3),j%2?1:1.14)));
   else if(i!==0||j%2===0)draw(zoneModels[i],pose)
  }

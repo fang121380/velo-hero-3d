@@ -143,14 +143,20 @@ function showJunctions(){
   for(let off of [-11,0,14])if(d+off> -2)draw(turnSign[g.dir===1?1:0],onRoad(g.x+off))
  }
 }
-function atCorner(){return bends.find(g=>!g.done&&g.x-travel>0&&(g.alert||(g.x-travel)/roadSpeed()<1.42+(form===4?.24:0)))}
+const cornerLeadTime=()=>1.42+(form===4?.24:0);
+function atCorner(){return bends.find(g=>!g.done&&g.x-travel>0&&(g.alert||(g.x-travel)/roadSpeed()<cornerLeadTime()))}
+function protectLandingTurn(){
+ // Flight controls steer in the air, so a late landing cannot give the full turn cue.
+ const limit=travel+roadSpeed()*cornerLeadTime();
+ for(const g of bends)if(!g.done&&g.x<limit)g.landingGrace=true
+}
 function cornerTick(){
  for(let g of bends){
   if(g.done||travel<g.x)continue;
   g.done=true;
   if(flightActive()||droppingFlight)continue;
   if(g.accepted||glory){turnStreak++;if(glory)points+=250;points+=100+min(turnStreak,5)*25;addLight(13);say('完美转弯 ×'+turnStreak,.81);sfx('perfect')}
-  else{turnStreak=combo=0;damage=form===3?.38:1.29;v*=form===3?.95:.73;if(teaching)say('错过路口 · 自动纠偏',1);sfx('skid')}
+  else if(!g.landingGrace){turnStreak=combo=0;damage=form===3?.38:1.29;v*=form===3?.95:.73;if(teaching)say('错过路口 · 自动纠偏',1);sfx('skid')}
  }
  if(flightActive()||droppingFlight)return;
  let g=atCorner();

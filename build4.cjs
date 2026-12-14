@@ -42,8 +42,8 @@ sub(' return p;\n}`;',` if(bendRoad>.5){
  return p;
 }\`;`);
 sub('n=mat3(model)*nn;', 'n=mat3(model)*nn;n.xz=roadRot*n.xz-gradeXZ*n.y;');
-sub('uniform float sprint;', 'uniform float sprint,opacity,expiryGlow;');sub('color=vec4(outc,1.);','color=vec4(outc,opacity);');
-sub('common(main);','common(main);num("opacity",1);');
+sub('uniform float sprint;', 'uniform float sprint,opacity,expiryGlow,trafficFade;');sub('color=vec4(outc,1.);','color=vec4(outc,opacity);');
+sub('common(main);','common(main);num("opacity",1);num("trafficFade",1);');
 sub('body([[.93,-.23,1.23,.775],[1.44,-.32,.86,.635]],glass,1);',`body([[.93,-.23,1.23,.775],[1.44,-.32,.86,.635]],glass,17);
  box([1.656,.401,0],[.118,.18,1.36],0x172532,2);
  box([1.672,.617,0],[.065,.228,.62],0x212636);
@@ -61,7 +61,7 @@ sub('let base=M(place(a,lane),','let base=M(state==="home"?place(a,lane):riderPo
 sub('const blocks=[],foliage=[]','const blocks=[],shoulders=[],foliage=[]');
 sub('band(a,b,-7.3,-4.7','}));shoulders.push(batch(()=>{band(a,b,-7.3,-4.7');
 sub('draw(blocks[j]);','draw(blocks[j]);if(stage<2)draw(shoulders[j]);');
-sub('color=vec4(outc,opacity);','if(opacity>.3&&opacity<.99){float rim=pow(1.-clamp(abs(dot(N,V)),0.,1.),2.);outc=mix(outc,vec3(.32,.14,.88),.48)+vec3(.42,.79,1.)*(.23+1.4*rim);}if(opacity<.99)outc+=.25*vec3(.17,.88,1.)*pow(.5+.5*cos(26.*w.y-8.*time),6.);outc=mix(outc,vec3(1.,.91,.52),expiryGlow);color=vec4(outc,opacity);');
+sub('color=vec4(outc,opacity);','if(opacity>.3&&opacity<.99){float rim=pow(1.-clamp(abs(dot(N,V)),0.,1.),2.);outc=mix(outc,vec3(.32,.14,.88),.48)+vec3(.42,.79,1.)*(.23+1.4*rim);}if(opacity<.99)outc+=.25*vec3(.17,.88,1.)*pow(.5+.5*cos(26.*w.y-8.*time),6.);outc=mix(outc,vec3(1.,.91,.52),expiryGlow);color=vec4(outc,opacity*trafficFade);');
 sub('function nearby(pass){','function nearby(pass){deform(state!=="home");');
 sub('if(!pass&&abs(i)>1','if(state==="home"&&!pass&&abs(i)>1');
 sub("if(state==='home'||area<2||area===6)draw(foliage[j])\n  }","if(state==='home'?stage===0:((area===0)&&!skySection((center+i+.5)*T*radius/count)&&!inGallery((center+i+.5)*T*radius/count,10)&&!bends.some(g=>abs(g.x-(center+i+.5)*T*radius/count)<10)))draw(foliage[j])\n  }deform(false);");
@@ -129,6 +129,7 @@ sub(v.slice(camStart,camEnd),`   ({eye,targetPos,F}=raceCamera(aspect));
     F=mix(min(2.12,aspect*(2.67-.41*sin(P*sweep))),F,settle)
    }
  }
+ trafficEye=state==='home'?null:eye;
 `);
 sub('gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport',`if(shock){
   const m=mm(vp,bike),w=m[15]+.85*m[7];

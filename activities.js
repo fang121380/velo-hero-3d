@@ -12,7 +12,7 @@ function updateFlightHeight(dt){
  if(droppingFlight){
   dropTime+=dt;
   flightLift=flightStart*(1-smoothUnit(dropTime/.42));
-  if(!flightLift){droppingFlight=false;rebound=.7;sfx('land');burst(3,9,.1)}
+  if(!flightLift){droppingFlight=false;protectLandingTurn();rebound=.7;sfx('land');burst(3,9,.1)}
   return
  }
  if(!flightActive()){flightLift=0;return}
@@ -28,7 +28,7 @@ function finishCruise(){
   activeRide=deck;deck.entered=deck.landed=true;deck.name='屋顶骑行';
   for(const h of [...deck.roofHazards,...deck.roofBoosts])if(h.d<=travel-deck.x)h.checked=true
  }
- flightLift=0;flightHazards=[];rebound=.55;inv=max(inv,.8);sfx('land')
+ protectLandingTurn();flightLift=0;flightHazards=[];rebound=.55;inv=max(inv,.8);sfx('land')
 }
 function dropFlight(){
  const r=activeRide;
@@ -111,9 +111,34 @@ function takeActivity(k){
  activityTime[k]=activityDurations[k];
  planDelay=0;say(activityNames[k]+' · '+activityDurations[k]+' 秒',1.55);sfx('perfect');burst(5,10)
 }
+function landedShoeRoof(){
+ const r=activeRide;
+ return r?.kind==='sky'&&r.landed&&!r.bypassed&&travel>=r.x+roofLanding&&travel<r.x+r.len?r:null
+}
+function roofShoeSlot(r,speed,time){
+ const span=speed*.36,hazardMargin=max(7,speed*.17);
+ const start=max(r.x+roofLanding+6+span,travel+max(15,speed*.78),activityNext.shoes||0);
+ const end=min(r.x+r.len-max(6,speed*.17)-span,lengthM-15,travel+min(155,speed*(time-.18))-span);
+ for(let x=start;x<=end;x+=max(1,speed*.045)){
+  const d=x-r.x;
+  if(activityItems.some(e=>e.deck===r&&abs(e.x-x)<speed*.56+span))continue;
+  for(const k of [to,0,-1,1]){
+   if(abs(k-to)>1)continue;
+   const z=k*2.7;
+   if(r.roofHazards.some(h=>!h.gone&&!h.checked&&h.k===k&&abs(h.d-d)<span+hazardMargin)||
+      r.roofBoosts.some(h=>!h.checked&&h.k===k&&abs(h.d-d)<span+3.2)||
+      rows.some(e=>e.ride===r&&e.roofPickup&&!e.gone&&abs(e.z-z)<1.4&&abs(e.x-x)<span+3.2)||
+      bonusRoad.some(e=>!e.gone&&abs(e.z-z)<1.4&&abs(e.x-x)<span+1.4))continue;
+   return {kind:'shoes',x,z,deck:r}
+  }
+ }
+ return null
+}
 // Reserve a complete airborne coin line inside a generated gap.
 function activitySlot(k,speed,time){
  if(!activityNames[k])return null;
+ const deck=k==='shoes'&&landedShoeRoof();
+ if(deck)return roofShoeSlot(deck,speed,time);
  const clearance=max(8,speed*.43),span=speed*(k==='flight'?.44:.36);
  const end=min(lengthM-15,nextRow-clearance-span,travel+min(155,speed*(time-.18))-span);
  const climb=k==='flight'?max(.82,riseTime+.38-(activityDurations.flight-time)):0;
@@ -200,8 +225,9 @@ function updateActivities(dt,speed){
  }
  if(!Object.keys(activityTime).length){activityItems=[];return}
  if((planDelay-=dt)<=0){planDelay=.14;planActivities(max(12,speed))}
+ const deck=landedShoeRoof();
  activityItems=activityItems.filter(e=>{
-  if(!activityTime[e.kind]||e.gone)return false;
+  if(!activityTime[e.kind]||e.gone||e.deck&&e.deck!==deck)return false;
   const d=e.x-travel;
   if(d<-.98)return false;
   if(e.type==='coin'&&magnet&&e.kind==='shoes'&&d<=22){
@@ -212,7 +238,8 @@ function updateActivities(dt,speed){
       abs(height+flightLift-e.lift)<1.02)hitActivity(e)
   }else{
    e.pull=0;
-   if(abs(d)<.97&&abs(lane-e.z)<1.04&&!activeRide&&!roofFall&&
+   // height is the jump above the current riding surface, separate from the roof's rideLift.
+   if(abs(d)<.97&&abs(lane-e.z)<1.04&&(!activeRide||e.deck===deck)&&!roofFall&&
       jumping&&abs(height-e.lift)<.92)hitActivity(e)
   }
   return !e.gone
@@ -229,8 +256,9 @@ function drawActivities(shadow){
   if(e.x-travel>(shadow?10:85))continue;
   const m=e.pull||0,p=onRoad(mix(e.x,travel,m),mix(e.z,lane,m));
   if(e.type==='coin'){
-   const liveHeight=e.flight?height+flightLift:height;
-   draw(starMesh,M(p,tr(0,mix(1+e.lift,.9+liveHeight,m),0),ry(-P/2+.32*sin(clock*4+e.x)),scale(e.flight?.92:.82,e.flight?.92:.82,e.flight?.92:.82)));
+   const floor=e.deck?roofHeight:0;
+   const liveHeight=height+(e.flight?flightLift:floor);
+   draw(starMesh,M(p,tr(0,mix(1+e.lift+floor,.9+liveHeight,m),0),ry(-P/2+.32*sin(clock*4+e.x)),scale(e.flight?.92:.82,e.flight?.92:.82,e.flight?.92:.82)));
   }
  }
 }

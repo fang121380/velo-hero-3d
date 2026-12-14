@@ -83,6 +83,7 @@ function updateBonusRoad(speed,dt=0){
   if(!bonusTime(kind)){delete nextBonus[kind];continue}
   populateBonus(kind,speed)
  }
+ const floorHeight=activeRide?.roof?tubeRoof:0;
  for(const e of bonusRoad){
   const d=e.x-travel;
   if(!bonusTime(e.kind))continue;
@@ -91,7 +92,7 @@ function updateBonusRoad(speed,dt=0){
    if(d<=.86)collect(e);
    continue
   }
-  if(abs(d)>.94||abs(lane-e.z)>1.06||jumping||height>.8)continue;
+  if(abs(d)>.94||abs(lane-e.z)>1.06||jumping||height-floorHeight>.8)continue;
   if(e.kind==='boost'){collect(e);continue}
   e.gone=true;
   if(e.kind==='guard'){

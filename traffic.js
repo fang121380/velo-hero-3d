@@ -47,12 +47,9 @@ function moveTraffic(e){
  }else if(e.dynamic==='buoy'){
   e.z=e.baseZ+.54*sin(phase);e.y=.36+.07*abs(sin(phase*2))
  }else if(e.dynamic==='shutter'){
-  e.y=1.46+1.68*smoothUnit((sin(phase)+.4)/1.3);
-  e.open=e.y>2.08
+  e.y=1.46+1.68*smoothUnit((sin(phase)+.4)/1.3)
  }else if(e.dynamic==='hopper'){
-  e.y=2.65*max(0,sin(phase))**2;
-  // A raised crate can be passed underneath.
-  e.open=e.y>2.08
+  e.y=2.65*max(0,sin(phase))**2
  }else if(e.dynamic==='sweep'){
   e.z=e.baseZ+toward*(.22+1.04*(.5+.5*sin(phase)));
  }else if(e.dynamic==='drone'){
@@ -61,8 +58,7 @@ function moveTraffic(e){
   e.y=-1.68*smoothUnit((cos(phase)+.45)/.88);
   e.open=e.y< -1.53
  }else if(e.dynamic==='blade'){
-  e.y=1.65*smoothUnit((sin(phase)+.4)/1.08);
-  e.open=e.y>.57
+  e.y=1.65*smoothUnit((sin(phase)+.4)/1.08)
  }
  if(eta>0&&eta<(form===4?1.98:1.55)&&!e.warned){
   e.warned=true;sfx(e.dynamic==='drum'?'warnUp':e.type==='duck'?'warnLow':'skid')
@@ -123,18 +119,27 @@ const warningTile=batch(()=>{
   for(let i=-1;i<=1;i++)under(M(tr(i,.039,a*.42),ry(a*.49)),()=>box(O,[.13,.023,.88],0xff6637,15))
  }
 });
+// Compare the rider's vertical span with the same bounds used by the moving meshes.
+function movingObstacleRange(e,lateral){
+ if(e.dynamic==='shutter')return [e.y+.01,e.y+1.49];
+ if(e.dynamic==='hopper')return [e.y-.03,e.y+.87];
+ if(e.dynamic==='blade'){
+  const tilt=.096*sin(clock*4),middle=1.84+e.y-clamp(lateral,-1.125,1.125)*sin(tilt);
+  const half=.18*cos(tilt)+.23*abs(sin(tilt));
+  return [middle-half,middle+half]
+ }
+ if(e.dynamic==='district'&&stage===3)return [e.y,e.y+2.34];
+ return null
+}
 // The roof, hood and windshield use separate clearances for low cars.
 function roadClearance(e,d){
  if(e.dynamic==='buoy')return e.y+.38;
- if(e.dynamic==='hopper')return e.y+.84;
  if(e.type==='car'){
   if(e.vehicle===2)return 4.04;
   if(e.vehicle===1)return 2.12;
   return abs(d)<.93?.96:.56
  }
- if(e.dynamic==='district')return stage===2?2.71:stage===3?e.y+2.34:districtHeights[stage];
- if(e.dynamic==='blade')return 2.14+e.y;
- if(e.dynamic==='shutter')return 1.5+e.y;
+ if(e.dynamic==='district')return stage===2?2.71:districtHeights[stage];
  if(e.dynamic==='drone')return 2.3+e.y;
  if(e.dynamic==='piston')return 1.55+e.y;
  if(e.type==='wall'&&(e.challenge||e.group?.neck))return Infinity;
@@ -213,6 +218,15 @@ const cargoLift=batch(()=>{
  }
  for(const z of [-.33,0,.33])box([-.64,.42,z],[.04,.37,.14],0xffad49,15)
 });
+let trafficEye=null;
+function rearBusVisibility(e,base,shadow){
+ // The obstacle itself still exists: only its colour pass fades just behind the rider.
+ if(shadow||e.vehicle!==2||e.x>=travel||!trafficEye)return 1;
+ const delta=sub(trafficEye,base.slice(12,15));
+ const x=dot(delta,base.slice(0,3)),y=dot(delta,base.slice(4,7)),z=dot(delta,base.slice(8,11));
+ const distance=Math.hypot(max(0,abs(x)-2.46),max(0,.25-y,y-4.12),max(0,abs(z)-1.10));
+ return smoothUnit(distance/.85)
+}
 function drawTraffic(e,p,shadow){
  if(!shadow&&e.x-travel>3&&e.x-travel<62&&sin(clock*10)>.05)
   draw(warningTile,M(onRoad(e.anchor,e.baseZ),rz(Math.atan(incline(e.anchor)))));
@@ -221,7 +235,17 @@ function drawTraffic(e,p,shadow){
   case 'buoy':draw(spinBuoy,M(base,tr(0,e.y,0),ry(clock*6)));break;
   case 'hopper':draw(cargoLift,M(base,tr(0,e.y,0)));break;
   case 'shutter':draw(loadingShutter,M(base,tr(0,e.y,0)));break;
-  case 'counter':draw(e.vehicle?fleet[e.vehicle-1]:carMesh,e.vehicle?M(base,ry(P)):M(base,ry(P),scale(.91,.63,1)));break;
+  case 'counter':{
+   const alpha=rearBusVisibility(e,base,shadow);
+   if(!alpha)break;
+   if(alpha<1){
+    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+    num('trafficFade',alpha)
+   }
+   draw(e.vehicle?fleet[e.vehicle-1]:carMesh,e.vehicle?M(base,ry(P)):M(base,ry(P),scale(.91,.63,1)));
+   if(alpha<1){num('trafficFade',1);gl.depthMask(true);gl.disable(gl.BLEND)}
+   break
+  }
   case 'district':draw(localObstacles[stage],stage===4?M(base,tr(0,1,0),rz((travel-e.x)*.6)):M(base,tr(0,e.y,0)));break;
   case 'drum':draw(barrelRoll,M(base,tr(0,.4,0),rz((travel-e.x)*.61)));break;
   case 'sweep':draw(barrier,base);break;
@@ -235,16 +259,18 @@ function drawTraffic(e,p,shadow){
   }
  }
 }
+// Decorative ceilings must clear the legitimate shoe-assisted double jump.
+const gallerySpringline=12.7;
 const gallery=[0x4cffeb,0xffd270,0x8cdfff,0xf668ff,0xb9faff].map((tint,i)=>batch(()=>{
  const steelBlue=i===4?0x637e9f:0x263e57;
  for(let s of sides){
-  box([0,2.28,s*4.67],[5.19,4.72,.41],steelBlue,2);
-  for(let h of [.64,3.77])box([0,h,s*4.42],[5.18,.09,.08],tint,15);
+  box([0,(gallerySpringline-.16)/2,s*4.67],[5.19,gallerySpringline+.16,.41],steelBlue,2);
+  for(let h of [.64,3.77,8.2,12.32])box([0,h,s*4.42],[5.18,.09,.08],tint,15);
   for(let h of [1.36,2.9])box([0,h,s*4.46],[4.4,.76,.04],0x0c2539,17)
  }
  for(let j=0;j<16;j++){
   const t=P*(j+.5)/16;
-  under(M(tr(0,4.5+4.63*sin(t),4.63*cos(t)),rx(-t)),()=>{
+  under(M(tr(0,gallerySpringline+4.63*sin(t),4.63*cos(t)),rx(-t)),()=>{
    box(O,[5.23,.97,.31],j%2?steelBlue:0x324f69);
    box([0,0,-.2],[.19,.97,.115],tint,15);
    if(j===5||j===10)box([0,0,-.19],[4.31,.31,.084],cream,15)
