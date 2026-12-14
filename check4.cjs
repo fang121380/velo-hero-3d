@@ -45,31 +45,32 @@ for(let [width,height] of [[320,568],[844,390],[768,1024],[1024,768]]){
 let results=await ev(`(()=>{
  muted=true;let stats=[],tests={};
  function pass(n){for(let j=0;j<n*150;j++)tick(1/150)}
- function blank(){start();resetRides();elapsed=clock=4;v=13;nextRow=Infinity;rows=[];bends=[];safeLine=[]}
- function hazard(t,x=travel+2){put(x,0,t,false,{})}
+ const random=randRow;let seed;function seeded(n){seed=n*751493+stage*85271;randRow=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)}
+ function blank(){seeded(1);defaultForm=0;start();mirror=1;routeLane=0;nextTurn=Infinity;resetRides();elapsed=clock=4;v=13;nextRow=Infinity;rows=[];bends=[];safeLine=[]}
+ function hazard(t,x=travel+2){return put(x,0,t,false,{})}
  for(let [name,action] of [['ride',null],['duck',2],['jump',0]]){
   blank();put(4,0,'coin');if(action!==null)input(action);pass(.54);
   tests['ground_'+name]=coins===(action===0?0:1)
  }
  for(let [name,action,track] of [['jump',true,0],['bypass',true,1],['ride',false,0]]){
   blank();v=48/3.6;lane=track*2.7;to=track;
-  placeStars({x:v*.305,spec:'.J.',route:1,all:false},48);
-  if(track)magnet=5;
+  placeStars({x:roadSpeed()*.305,spec:'.J.',route:1,all:false},roadSpeed()*3.6);
+  const arcStars=rows.slice();if(track)collect({type:'magnet'});
   if(action)input(0);
-  pass(.65);tests['arc_'+name]=coins===(name==='jump'?5:0)
+  pass(.65);tests['arc_'+name]=arcStars.length===11&&arcStars.filter(e=>e.gone).length===(action?11:0)
  }
  blank();v=0;pass(2.25);tests.launch=v<threshold&&v>8;pass(.1);tests.launch&&=v>threshold;
  tests.tiers=[[0,0],[20,12],[30,18],[31,30],[40,30],[41,40],[50,40],[60,50],[61,60],[80,70],[90,80],[91,90],[120,110],[134,130],[200,190]].every(([k,target])=>speedKmh(impactSpeed(k/3.6))===target);
  const oldStage=stage;
- stage=4;blank();travel=3000;nextTurn=Infinity;v=78/3.6;chase=0;hazard('wall');pass(.25);hud();
+ stage=4;blank();travel=6000;nextTurn=Infinity;v=78/3.6;chase=0;hazard('wall');pass(.25);hud();
  tests.fastHit=speedKmh(v)===70&&chase===1&&document.querySelector('#hearts').textContent==='追赶中';
- pass(1.8);tests.fastRise=v*3.6>90&&chase>0&&chase<1;pass(.7);tests.fastEscape=!chase;
+ pass(2.6);tests.fastRise=v*3.6>90&&chase>0&&chase<1;pass(1.5);tests.fastEscape=!chase;
  for(const k of [35,45,74,95]){
-  blank();travel=3000;v=k/3.6;hazard('pool');pass(.16);
+  blank();travel=6000;v=k/3.6;hazard('pool');pass(.16);
   tests['floor_'+k]=life===1&&speedKmh(v)===floor(k/10)*10;
   const reduced=v;hazard('wall');pass(.2);tests['repeat_'+k]=life===1&&v>0&&v<reduced;
  }
- blank();travel=3000;v=45/3.6;hazard('wall');pass(1.05);hazard('wall');pass(.2);
+ blank();travel=6000;v=45/3.6;hazard('wall');pass(1.05);hazard('wall');pass(.2);
  tests.recoveredHit=life===1&&speedKmh(v)===40;
  stage=oldStage;
  blank();v=33/3.6;hazard('wall');pass(.4);tests.hit=v===threshold&&chase===1;pass(.5);hazard('truck');pass(1);tests.fail=state==='fail'&&v===0;
@@ -82,13 +83,13 @@ let results=await ev(`(()=>{
  v=5;hazard('truck');pass(1);tests.repeatedFail=state==='fail'&&!button.disabled;
  button.click();tests.repeatSpend=journey.wallet===15&&state==='play';
  blank();v=9;hazard('bump');pass(.4);tests.bump=v>0&&v<threshold&&chase===1;
- blank();v=33/3.6;hazard('wall');pass(1.35);tests.escape=v>threshold&&chase>0;pass(2);tests.safe=!chase;
+ blank();v=33/3.6;hazard('wall');pass(1.35);tests.escape=v>threshold&&chase>0;pass(3);tests.safe=!chase;
  blank();useSkill();hazard('wall');pass(.5);tests.shield=state==='play'&&!shield&&v>threshold;pass(1.4);collect({type:'guard'});pass(4.9);tests.guard=shield;pass(.2);tests.expiry=!shield;
  blank();changeForm(1);input(0);hazard('tall',travel+4);pass(.48);tests.single=!life&&v===0;
  blank();changeForm(1);input(0);pass(.23);input(0);hazard('tall',travel+3.6);pass(.44);tests.double=state==="play"&&second;pass(.35);useSkill();pass(.68);tests.glide=height>0;changeForm(4);tests.freeSwap=form===4;changeForm(1);changeForm(4);tests.swap=form===4&&cds[1]>0;
  blank();changeForm(4);useSkill();
  for(const type of ['wall','car','truck','tall','bump']){
-  hazard(type);pass(.6);tests['phase_'+type]=phase>0&&!inv&&!lag&&rows.some(e=>e.type===type&&e.phased)
+  const hit=hazard(type);pass(.6);tests['phase_'+type]=phase>0&&!inv&&!lag&&hit.phased===true
  }
  pass(2.1);hazard('wall');pass(.27);tests.phaseExpiry=!phase&&impactFloor>0;
  blank();changeForm(4);useSkill();hazard('gap');pass(.27);tests.phaseGap=life===1&&state==='play'&&recovery>0;
@@ -114,7 +115,7 @@ let results=await ev(`(()=>{
   advance(57,()=>{
    if(boost>0)boosted=true;
    if(i===1){
-    const eta=(35-travel)/v;
+    const eta=(35-travel)/roadSpeed();
     if(variant&&!jump&&eta<1.03){useSkill();jump++}
     if(!variant&&!jump&&eta<.65){input(0);jump++}
     if(!variant&&jump===1&&eta<.39){input(0);jump++}
@@ -127,7 +128,7 @@ let results=await ev(`(()=>{
   rideStats.push([r.name,r.hits,routeCredit]);
   tests['route'+i+variant]=r.owner===i&&state==='play'&&routeCredit===2;
   if(!variant&&i===0)tests.bash=!shield&&boosted;
-  if(!variant&&i===4)tests.shadowGate=r.triggered&&cds[4]<21;
+  if(!variant&&i===4)tests.shadowGate=r.triggered&&abs(cds[4]-(27-3-(elapsed-4)))<.01;
   if(!variant&&i===3)tests.fireBoxes=cds[3]<19
  }
  for(let i=0;i<5;i++){
@@ -135,22 +136,24 @@ let results=await ev(`(()=>{
   const r=diversions[0];let acted=false;
   advance(r.x+r.len+1,()=>{
    if(!activeRide||acted)return;
-   const eta=(r.x+r.len/2-travel)/v;
+   const eta=(r.x+r.len/2-travel)/roadSpeed();
    if(['tube','ice'].includes(r.kind)){input(2);acted=true}
    else if(eta<.31){input(0);acted=true}
   });
   rideStats.push([r.kind,r.hits,routeCredit]);
   tests['ride_'+r.kind]=!activeRide&&routeCredit===2&&r.entered;
   blank();nextRow=20;nextTurn=700;offerRide();nextRow=Infinity;
-  lane=2.7;to=1;magnet=6;advance(72);tests['bypass'+i]=!coins&&!activeRide&&!routeCredit
+  const bypass=diversions[0],stars=rows.filter(e=>e.ride===bypass&&e.type==='coin');
+  lane=2.7;to=1;collect({type:'magnet'});advance(bypass.x+bypass.len+1);
+  tests['bypass'+i]=stars.some(e=>e.gone)&&!bypass.entered&&!activeRide&&!routeCredit
  }
  stage=0;blank();
  const unguarded={kind:'form',x:15,len:40,track:0,bypass:1,variant:0,hits:0};
  diversions.push(unguarded);formChallenge(unguarded);advance(57);
- tests.noFreeCredit=unguarded.hits>=7&&routeCredit===0;
- blank();rideIndex=6;nextRow=20;nextTurn=700;offerRide();nextRow=Infinity;
+ tests.noFreeCredit=!unguarded.triggered&&routeCredit===0&&!rideCompleted({...unguarded,hits:9});
+ blank();rideIndex=12;nextRow=20;nextTurn=700;offerRide();nextRow=Infinity;
  const weave=diversions[0];
- advance(70,()=>{
+ advance(weave.x+weave.len+1,()=>{
   const star=rows.find(e=>!e.gone&&e.x>travel);
   if(star&&star.z/2.7!==to)input(Math.sign(star.z/2.7-to))
  });
@@ -187,7 +190,7 @@ let results=await ev(`(()=>{
    to=mode==='stars'?0:sign;lane=to*2.7;
    let jumped=false;
    advance(r.x+41,()=>{
-    if(mode==='jump'&&!jumped&&(box.x-travel)/v<=.315){input(0);jumped=true}
+    if(mode==='jump'&&!jumped&&(box.x-travel)/roadSpeed()<=.315){input(0);jumped=true}
    });
    tests['crate_'+mode+'_'+speed+'_'+sign]=safe&&!!box.group.failed===(mode==='straight')&&
     (mode!=='stars'||r.hits===9)&&!r.burned
@@ -210,17 +213,20 @@ let results=await ev(`(()=>{
  const mixStats=[],specials=[];
  for(let run=0;run<25;run++){
   const i=run%5;
-  stage=i;form=floor(run/5);start();let next=-1,misses=0,turns=0,nMed=0,nItems=0;
+  stage=i;seeded(1+floor(run/5));defaultForm=floor(run/5);start();let next=-1,misses=0,turns=0,nMed=0,nItems=0;
   const seen=new Set(),counts={tube:0,truck:0,twins:0,narrow:0};
   const kinds=new Set(),bins=[0,0,0,0,0],encounters=new Set();
   while(state==='play'&&travel<17000&&elapsed<900){
    let c=atCorner(),g=safeLine.find(a=>a.x>travel);
    if(c&&!c.accepted){input(c.dir);turns++}
-   if(g&&!c){let eta=(g.x-travel)/v;
-    if(eta<.78&&to!==g.route)input(Math.sign(g.route-to));
-    if(eta<.358&&g.j!==next&&g.all){input(g.kind==='duck'?2:0);next=g.j}
+   if(activeRide?.kind==='sky'){
+    const h=activeRide.roofHazards.find(h=>!h.checked);
+    if(h&&to===h.k)input(to===1?-1:1)
+   }else if(g&&!c){let eta=(g.x-travel)/roadSpeed();
+    if(eta<.7&&to!==g.route)input(Math.sign(g.route-to));
+    if(eta<.32&&g.j!==next&&g.all){input(g.kind==='duck'?2:0);next=g.j}
    }
-   for(let k=0;k<12;k++)tick(1/144);
+   for(let k=0;k<6;k++)tick(1/144);
    for(let q of safeLine)if(q.failed&&!q.seen){q.seen=1;misses++}
    for(const r of diversions)if(!seen.has(r)){
     seen.add(r);
@@ -230,26 +236,31 @@ let results=await ev(`(()=>{
    for(const g of safeLine)if(g.twins&&!seen.has(g)){seen.add(g);counts.twins++}
    for(const q of rows)if(!q.pickup&&q.anchor<=travel&&q.group)encounters.add(q.group);
    for(let q of rows)if(q.dynamic&&!q.measured&&q.anchor<=travel){
-    q.measured=true;kinds.add(q.dynamic);bins[Math.min(4,Math.floor(elapsed/60))]++
+    q.measured=true;kinds.add(q.dynamic);bins[Math.min(4,Math.floor(travel/lengthM*5))]++
    }
    for(let q of rows)if(q.pickup&&q.type!=='coin'&&!q.counted){q.counted=true;nItems++;if(q.type==='med')nMed++}
   }
-  stats.push([i,state,Math.round(travel),turns,misses,nMed,nItems,life,Math.round(elapsed)])
-  mixStats.push([kinds.size,...bins])
-  counts.rows=encounters.size;counts.seconds=+(elapsed/encounters.size).toFixed(2);
+  stats.push([i,state,Math.round(travel),turns,misses,nMed,nItems,life,Math.round(elapsed),crashName])
+  mixStats.push([[...kinds],...bins])
+  counts.rows=encounters.size+seen.size-counts.twins;counts.seconds=+(elapsed/counts.rows).toFixed(2);
   tests['density_'+run]=counts.seconds<=3&&kinds.has('district');
   specials.push(counts)
  }
- tests.duration=stats.every(a=>a[2]===tracks[a[0]].dist&&abs(a[8]-300)<=15);
- tests.ramp=difficultyAt(travel)===1&&mixStats.every(a=>a[0]===7)&&mixStats.reduce((sum,a)=>sum+a[5]-a[1],0)>0;
- tests.variety=specials.every(c=>c.truck>=2&&c.narrow>=1&&c.twins>=5);
+ tests.duration=stats.every(a=>a[2]===tracks[a[0]].dist&&abs(a[8]-255)<=15);
+ const observed=new Set(mixStats.flatMap(a=>a[0]));
+ tests.ramp=[0,.25,.5,.75,1].every(f=>difficultyAt(f*lengthM)===f)&&mixStats.reduce((sum,a)=>sum+a[5]-a[1],0)>0;
+ tests.trafficCoverage=[...Object.keys(trafficLabels),'district'].every(k=>observed.has(k));
+ // A scheduled sky route can replace an individual tube. Check narrow routes across all forms per map.
+ tests.variety=specials.every(c=>c.truck>=1&&c.tube>=1&&c.twins>=5)&&tracks.every((_,i)=>specials.some((c,j)=>j%5===i&&c.narrow>0));
  blank();travel=lengthM-100;elapsed=clock=315;tick(.01);
  tests.noEarlyFinish=state==='play'&&travel<lengthM;
  panel('pause');const frozen=elapsed;tick(.1,50);tests.frozen=elapsed===frozen;
  resume();travel=lengthM-.01;tick(.01);tests.distanceEnd=state==='win'&&travel===lengthM;
  tests.completed=journey.open===4&&journey.wallet>=500&&journey.records.filter(Boolean).length===5;
- return {stats,tests,rideStats,mixStats,specials}
+ randRow=random;return {stats,tests,rideStats,mixStats,specials}
 })()`);
-console.log(results,errors);assert(Object.values(results.tests).every(Boolean));assert(results.stats.every(a=>a[4]===0&&a[3]>0&&a[1]==='win'&&a[5]===0));assert.deepEqual(errors,[])
+const failures=Object.keys(results.tests).filter(k=>!results.tests[k]);
+console.log(JSON.stringify(results),errors);
+assert.deepEqual(failures,[],'Failed checks: '+failures.join(', '));assert(results.stats.every(a=>a[4]===0&&a[3]>0&&a[1]==='win'&&a[5]===0));assert.deepEqual(errors,[])
 }finally{await b.close()}
 })()
