@@ -271,7 +271,8 @@ function course(shadow){
    draw(mesh,M(p,tr(0,y,0),ry(-P/2+.16*sin(clock*3+e.x)),rx(-.17)));
    continue
   }
-  if(e.challenge&&e.type==='wall')mesh=challengeDoors[+(e.challenge.owner===4)];
+  if(e.challenge&&e.type==='wall')mesh=challengeDoorsByStage[stage][+(e.challenge.owner===4)];
+  if(e.challenge?.owner===1&&e.type==='tall')mesh=challengeJumpWall[stage];
   if(e.pickup){
 
    if(e.ride?.kind==='tube'&&!e.ride.decided&&!e.magnetRange){

@@ -63,33 +63,63 @@ function checkAirHazard(h){
  if(d< -1.1||abs(lane-h.k*2.7)>1.23||height>1.6||inv||glory||phase)return;
  collide({type:'airDrone',z:h.k*2.7,group:{}})
 }
-const airPatrol=batch(()=>{
- // The dark backplate keeps the lights and warning symbol readable against cloud.
- ball(O,[.58,.46,.69],ink,2,20,12);
- ball([-.18,.08,0],[.47,.39,.68],0xe32619,1,20,12);
- ball([-.52,.01,0],[.19,.255,.57],0x1b1020,2,18,10);
+// Ducted route sentinel: warning remains red/amber on every local finish.
+// Geometry is a render shell only; hazard calculations and antenna/rotor centres stay native.
+const airPatrolPaint=[
+ [0xbe4e35,0xe6ab7c,0x373b46,0x7596a1],
+ [0xa84d35,0xd89c63,0x303b3b,0x8d9d8e],
+ [0xa84936,0xcdab8f,0x33394a,0x8d9daf],
+ [0xc14940,0xec9d83,0x343447,0x6f98a4],
+ [0xbb523a,0xe2beaa,0x374151,0x8fa8b9]
+];
+const airPatrol=airPatrolPaint.map(([red,edge,metal,hinge])=>batch(()=>{
+ const rubber=0x201d28,glass=0x1f293d,amber=0xffbf49,hot=0xff482f;
+ box([.015,-.02,0],[1.03,.73,1.25],metal,2);
+ box([-.135,.095,0],[.90,.65,1.18],red,1);
+ box([-.405,.228,0],[.41,.26,1.15],edge,2);
+ box([-.59,.011,0],[.193,.46,1.066],rubber,2);
+ box([-.698,.069,0],[.033,.25,.876],glass,2);
+ box([-.724,.17,0],[.029,.065,.87],hot,15);
+ box([.082,-.317,0],[.58,.19,.84],rubber,2);
  for(const s of sides){
-  cyl([0,0,.35*s],[0,.19,.88*s],.115,0xff5925,1,10);
-  cyl([-.704,.004,s*.1],[-.637,.10,.42*s],.074,0xff3719,15,10);
-  under(M(tr(0,.2,.89*s),rx(P/2)),()=>{
-   ring(O,.434,.09,ink,2,20,8);
-   ring([0,0,-.054],.435,.053,0xff4a18,15,20,7)
+  // Angled yokes, motor hubs and protective shroud on each duct.
+  cyl([.035,-.062,s*.43],[0,.141,s*.93],.098,metal,2,9,.083);
+  cyl([-.238,.02,s*.49],[-.048,.17,s*.86],.056,edge,2,8,.045);
+  cyl([0,-.064,s*.89],[0,.274,s*.89],.126,metal,2,10,.102);
+  cyl([0,.259,s*.89],[0,.31,s*.89],.095,hinge,2,10,.078);
+  under(M(tr(0,.199,.89*s),rx(P/2)),()=>{
+   ring(O,.431,.071,metal,2,28,6);
+   ring([0,0,-.043],.433,.038,red,1,28,6);
+   ring([0,0,-.072],.433,.025,amber,15,16,5,.9,-2.83,-.34);
+   for(let k=0;k<6;k++){
+    const u=k*T/6;
+    cyl([.455*cos(u),.455*sin(u),-.06],[.455*cos(u),.455*sin(u),-.095],.026,hinge,2,7)
+   }
   });
-  cyl([0,-.04,s*.89],[0,.29,s*.89],.15,0xff4518,1,12);
-  ball([-.047,.31,s*.89],.11,0xffdb49,15,12,6);
-  cyl([-.09,-.25,s*.48],[-.09,-.53,s*.58],.05,0xffd422,15,8)
+  // Rear grilles, aft position lamps and shock-damped skid.
+  for(let j=0;j<5;j++)box([-.718,-.112,.135*s+j*.071*s],[.038,.071,.041],j%2?edge:rubber,2);
+  cyl([-.706,.015,s*.406],[-.736,.015,s*.406],.066,amber,15,12,.056);
+  cyl([-.265,-.295,s*.45],[-.186,-.466,s*.535],.044,hinge,2,9,.038);
+  cyl([-.345,-.466,s*.535],[.274,-.466,s*.535],.045,rubber,2,8,.034);
+  cyl([.243,-.325,s*.45],[.18,-.466,s*.535],.035,edge,2,7)
  }
- under(M(tr(0,1.23,0),ry(-P/2)),()=>{
-  for(const [size,z,c] of [[1.14,0,ink],[1.04,.07,0xff2711],[.79,.14,0xffcd28]])
-   emblem([[0,.91*size],[-.94*size,-.65*size],[.94*size,-.65*size]],z,c);
-  box([0,.125,.23],[.17,.55,.11],0x220c11);
-  ball([0,-.337,.235],.099,0x220c11,0,12,7)
+ // Cut warning plates form an unmistakable dark/yellow/red silhouette.
+ cyl([-.171,.38,0],[-.171,.708,0],.055,hinge,2,9,.049);
+ under(M(tr(-.16,1.17,0),ry(-P/2)),()=>{
+  for(const [a,z,c] of [[1.09,0,rubber],[.998,.052,red],[.824,.105,amber]]){
+   emblem([[0,.9*a],[-.94*a,-.67*a],[.94*a,-.67*a]],z,c,.046)
+  }
+  for(const s of sides){
+   cyl([.59*s,-.439,.153],[.59*s,-.439,.197],.036,metal,2,7,.019)
+  }
+  box([0,.133,.171],[.15,.52,.083],0x361f23,2);
+  cyl([0,-.311,.168],[0,-.311,.223],.076,0x361f23,2,8,.064)
  })
-});
+}));
 function drawAirHazard(h){
  if(h.checked||h.x-travel>95||h.x<travel-1)return;
  const m=M(onRoad(h.x,h.k*2.7),tr(0,h.lift+.91+.075*sin(clock*6),0));
- draw(airPatrol,m);
+ draw(airPatrol[stage],m);
  for(const s of sides){
   draw(propeller,M(m,tr(0,.31,.89*s),ry(s*clock*40),scale(1.1,2.6,1.8)));
   draw(particles[0],M(m,tr(-.57,.17,s*.91),scale(4,1.4+.7*sin(clock*10),3)))

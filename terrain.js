@@ -396,28 +396,107 @@ const rampTile=batch(()=>{
   for(let j of [-.56,.45])under(M(tr(j,.025,.46*s),ry(-s*.49)),()=>box(O,[.16,.045,.93],0xffdc65,15))
  }
 });
-const challengeDoors=[0x34ebcf,0xaa76ff].map((light,dark)=>batch(()=>{
- for(let s of sides){
-  box([0,1.12,s*1.08],[.52,2.24,.26],0x1a2844);
-  box([-.28,1.16,s*1.08],[.055,1.91,.085],light,15);
-  box([0,.14,s*1.08],[.69,.28,.36],0x46516d);
-  ball([0,2.23,s*1.08],.143,light,15,7,5)
+// Separate signal colour from stage hardware so the native action stays readable.
+const formHardware=[
+ [0x436179,0x617b8e,0xcda476], // coast · painted marine steel / brass
+ [0x343f3c,0x587164,0xc19a6e], // valley · hard anodised posts / timber hue
+ [0x343b4b,0x844e40,0xc6a18c], // bridge · painted red steel / galvanized mounts
+ [0x303e58,0x536783,0xc69875], // port · navy casting / bronze contacts
+ [0x38475c,0x6e899c,0xb6c9d2]  // snow · cold powder coating / brushed aluminium
+];
+const formSignals=[0x73edff,0xc89cf9,0xffd575,0xff805b,0xcbc6ff];
+function formEtch(x,y,z,r,shape,c){
+ // Sculpted emblems on front-facing plates, not pickups and not route logic.
+ const stroke=(a,b,w=.042)=>cyl([x,y+a[1]*r,z+a[0]*r],[x,y+b[1]*r,z+b[0]*r],w*r,c,15,7,w*r*.8);
+ let loops;
+ if(shape===0)loops=[[[-.8,.66],[.8,.66],[.76,-.05],[.55,-.42],[0,-.79],[-.55,-.42],[-.76,-.05],[-.8,.66]]];
+ else if(shape===1)loops=[[[ -.72,-.45],[0,.16],[.72,-.45]],[[-.72,.2],[0,.81],[.72,.2]]];
+ else if(shape===2)loops=[[[0,1],[.25,.26],[.94,0],[.25,-.25],[0,-.95],[-.25,-.25],[-.94,0],[-.25,.26],[0,1]]];
+ else if(shape===3)loops=[[[-.57,-.6],[-.79,-.02],[-.55,.30],[-.32,.11],[.04,.91],[.35,.40],[.26,.12],[.66,.40],[.80,-.16],[.42,-.65],[-.14,-.79],[-.57,-.6]],[[.02,-.67],[.27,-.36],[.05,-.03],[-.25,-.46]]];
+ else loops=[[[0,.93],[.69,0],[0,-.91],[-.69,0],[0,.93]],[[0,.6],[.39,0],[0,-.59],[-.39,0],[0,.6]]];
+ for(const l of loops)for(let j=0;j<l.length-1;j++)stroke(l[j],l[j+1],shape===2?.057:.07);
+}
+const challengeDoorsByStage=formHardware.map(([body,trim,metal])=>[0,1].map(dark=>batch(()=>{
+ const light=dark?0xb79cfc:0x65f0df,glass=dark?0x38334d:0x263e47,blackGate=0x1b2735;
+ for(const s of sides){
+  box([0,.135,s*1.079],[.665,.27,.36],body,2);
+  box([-.019,.247,s*1.079],[.542,.112,.315],metal,2);
+  box([0,1.17,s*1.075],[.44,1.98,.258],body,2);
+  box([0,1.429,s*1.225],[.277,1.21,.062],trim,1);
+  box([-.241,1.34,s*1.067],[.06,1.54,.075],glass,2);
+  box([-.288,1.34,s*1.067],[.03,1.25,.054],light,15);
+  box([-.244,2.084,s*1.075],[.062,.188,.185],blackGate,2);
+  cyl([0,2.162,s*1.079],[0,2.239,s*1.079],.139,metal,2,10,.102);
+  ball([0,2.257,s*1.079],[.081,.051,.082],light,15,10,6);
+  for(const x of [-.25,.24])cyl([x,.237,s*1.129],[x,.284,s*1.129],.035,blackGate,2,8);
  }
  if(dark){
-  for(let j=0;j<8;j++)box([0,.29+.235*j,0],[.09,.083,2.15],j%2?light:0x6935ce,15);
-  for(let s of sides)cyl([-.19,.62,s*.48],[-.19,1.63,-s*.48],.08,white,15,6)
+  // Segmented phase shutter still fills the original opening and reads as a barrier.
+  box([.062,1.153,0],[.093,1.785,1.936],glass,2);
+  for(let j=0;j<8;j++){
+   const y=.29+.235*j;
+   box([-.037,y,0],[.09,.118,1.963],j%2?trim:body,2);
+   box([-.099,y,0],[.036,.038,1.893],j%2?light:0x765bb1,j%2?15:1);
+   for(const s of sides)box([.016,y,s*.961],[.231,.16,.105],metal,2)
+  }
+  formEtch(-.2,1.03,0,.66,4,white)
  }else{
-  for(let h of [.46,1.47]){
-   box([0,h,0],[.29,.47,2.1],0x136682);
-   for(let j=-3;j<=3;j++)under(M(tr(-.16,h,j*.32),rx(.46)),()=>box(O,[.035,.45,.12],light,15))
+  for(const h of [.46,1.47]){
+   box([0,h,0],[.28,.46,1.98],body,2);
+   box([-.159,h,0],[.054,.495,1.99],glass,2);
+   for(let j=-3;j<=3;j++){
+    under(M(tr(-.196,h,j*.271),rx(.45)),()=>box(O,[.043,.355,.12],j%2?light:trim,j%2?15:2))
+   }
+   for(const s of sides)cyl([-.201,h,s*.902],[-.232,h,s*.902],.052,metal,2,8,.036)
   }
-  for(let s of sides){
-   cyl([-.23,1.39,.46*s],[-.23,.88,.36*s],.07,white,15,6);
-   cyl([-.23,.88,.36*s],[-.23,.59,0],.07,white,15,6)
-  }
-  box([-.23,1.4,0],[.13,.13,.97],white,15)
+  const emblemR=.67;
+  box([-.198,1.045,0],[.116,.953,1.057],blackGate,2);
+  box([-.265,1.045,0],[.041,.818,.926],glass,2);
+  formEtch(-.304,1.045,0,emblemR,0,white)
  }
+})));
+const challengeDoors=challengeDoorsByStage[3];
+const challengeJumpWall=formHardware.map(([body,trim,metal])=>batch(()=>{
+ const light=0xc68bff,deep=0x463779;
+ // Stacked impact foam preserves the apparent 1.84 m purple wall height.
+ for(let j=0;j<3;j++){
+  const y=.31+.61*j;
+  box([0,y,0],[.688,.58,2.083],deep,1);
+  box([-.353,y,0],[.073,.45,1.96],j===1?0x7751a8:0x633b98,1);
+  for(const s of sides){
+   box([-.03,y,s*.993],[.66,.54,.104],body,2);
+   box([-.417,y,s*.995],[.055,.406,.101],light,15);
+   cyl([-.383,y,s*.843],[-.427,y,s*.843],.048,metal,2,8,.033);
+   cyl([-.408,y-.12,s*.38],[-.408,y+.13,0],.04,white,15,7,.035)
+  }
+ }
+ box([0,.066,0],[.702,.132,2.163],body,2);
+ for(const s of sides)box([.001,1.782,.677*s],[.54,.078,.612],trim,2);
 }));
+const formWayPost=formHardware.map(([body,trim,metal])=>batch(()=>{
+ box([0,.1,0],[.522,.2,.35],body,2);
+ box([0,.26,0],[.31,.206,.263],metal,2);
+ box([0,.71,0],[.159,1.12,.182],body,2);
+ cyl([.102,.374,.069],[.071,1.17,.069],.033,metal,2,7,.026);
+ under(M(tr(0,1.26,0),rz(-.035)),()=>{
+  box([0,0,0],[.243,.755,.755],body,2);
+  box([-.13,0,0],[.044,.66,.653],trim,2);
+  box([-.163,0,0],[.041,.575,.57],0x232b3c,2);
+  for(const s of sides)box([-.189,.306,s*.258],[.03,.065,.085],metal,2);
+ })
+}));
+const formWayIcon=formSignals.map((c,i)=>batch(()=>{
+ under(M(tr(0,1.26,0),rz(-.035)),()=>formEtch(-.206,.015,0,.278,i,c))
+}));
+function drawFormWayfinding(r,shadow){
+ // Road-edge approach plaques never occupy a viable lane. Do not trigger
+ // states, alter badges, or suggest a locked lane after the rider passes.
+ if(shadow||r.owner==null||r.x-travel>94||r.x<travel-4)return;
+ const z=r.track<0?-4.12:r.track>0?4.12:r.bypass>0?-4.12:4.12;
+ const p=M(onRoad(r.x,z),rz(Math.atan(incline(r.x))));
+ draw(formWayPost[stage],p);draw(formWayIcon[r.owner],p)
+}
+
 const dumpBed=batch(()=>{
  box([0,.88,0],[11,.53,2.18],0x28333d);
  box([1,1.48,0],[7.74,.81,2.32],0xeb7a19);
@@ -476,7 +555,8 @@ const bridgePier=batch(()=>{
 });
 function drawRides(shadow){
  for(let r of diversions){
-  if(r.kind==='weave'||r.kind==='form'||r.x-travel>(shadow?12:98))continue;
+  if(r.kind==='form'){drawFormWayfinding(r,shadow);continue}
+  if(r.kind==='weave'||r.x-travel>(shadow?12:98))continue;
   if(r.scene){drawScene(r,shadow);continue}
   const z=r.track*2.7;
   const pose=d=>onRoad(r.x+d,z);
