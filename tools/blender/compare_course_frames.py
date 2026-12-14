@@ -46,7 +46,7 @@ for S,p in enumerate(sorted((P.parent/'交付-五图全程精修').glob('*.blend
         bx,by,bz=on(s);q=heading(s)
         r=(x-bx)*sin(q)-(y-by)*cos(q)
         return (s,r,z-bz)
-    
+
     err=0;miss=[];N=0
     for s in (6.25,35.25,100.75,700.25,1560.25,4060.25,6250.75,7930.25,10035.65,L-2.5):
         for r in (-3.42,0,3.42):

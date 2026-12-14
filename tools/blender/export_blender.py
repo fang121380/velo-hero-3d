@@ -415,4 +415,3 @@ out.replace(a.out)
 meta['gzip_bytes']=a.out.stat().st_size
 a.out.with_name(a.out.name.removesuffix('.json.gz')+'.meta.json').write_text(json.dumps(meta,ensure_ascii=False,indent=2))
 print('BLENDER_ATLAS',a.out,json.dumps({k:v for k,v in meta.items() if k!='shader_palette'},ensure_ascii=False),flush=True)
-

@@ -99,4 +99,3 @@ reports=[audit(a.dir/f'stage-{i}.json.gz',i) for i in stages]
 a.out.parent.mkdir(exist_ok=True,parents=True)
 a.out.write_text(json.dumps(reports,ensure_ascii=False,indent=2)+'\n')
 for r in reports:print('ATLAS_AUDIT',json.dumps(r,ensure_ascii=False),flush=True)
-

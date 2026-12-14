@@ -100,4 +100,3 @@ meta=dict(length=L,probe_count=N,blockers=sum(hits.values()),mesh_ids=dict(hits)
 p.with_name(p.name.removesuffix('.json.gz')+'.qa.json').write_text(json.dumps(meta,indent=2))
 print('ATLAS_QA',json.dumps({k:v for k,v in meta.items() if k!='samples'}),flush=True)
 if hits:sys.exit(19)
-
