@@ -329,4 +329,3 @@ const groundParts={
   for(let s of sides)under(M(tr(-.217,1.07,0),rx(s*.68)),()=>box(O,[.065,.123,2.38],p.tape,9));
  }
 };
-

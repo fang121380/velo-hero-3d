@@ -61,7 +61,7 @@ const {resolve}=require('node:path');
     const renderPart=draw;
     draw=(obj,...params)=>{drawn.push(obj)};
     try{drawScene(r,false)}finally{draw=renderPart}
-    check(!drawn.some(o=>[dumpBed,tubeSlice,coneMesh,barrier].includes(o)),'destroyed roof obstacles render '+kind);
+    check(!drawn.some(o=>[dumpBed,trafficSkins.mesh(4,stage),tubeSlice,coneMesh,barrier].includes(o)),'destroyed roof obstacles render '+kind);
     pass(.9);
     check(life&&state==='play'&&points===70&&travel>156,'cleared roof is safe and scores once '+kind);
     roof.push(kind);

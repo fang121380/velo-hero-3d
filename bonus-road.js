@@ -137,4 +137,3 @@ function drawBonusRoad(shadow){
   }
  }
 }
-

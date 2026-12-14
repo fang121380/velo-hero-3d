@@ -203,4 +203,3 @@ function dynamicRoadArt(kind,fallback,index=stage){
  }));
  return locationHardware.get(id)
 }
-

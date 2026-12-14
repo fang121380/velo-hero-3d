@@ -83,7 +83,7 @@ const {resolve}=require('node:path');
      if(fadingInfo.alpha>0&&fadingInfo.alpha<1)partial++
     };
     draw=(mesh,m=I)=>{
-     if(mesh===fleet[1]&&fadingInfo){
+     if((mesh===fleet[1]||mesh===trafficSkins.mesh(2,stage))&&fadingInfo){
       fadingInfo.count++;
       if(current===main)fadingInfo.alpha=gl.getUniform(main,loc('trafficFade'))
      }

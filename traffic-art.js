@@ -350,4 +350,3 @@ const trafficSkins=(()=>{
  const memo=palettes.map(()=>[]);let rotor=null;
  return {mesh(kind,t){return memo[t][kind]??(memo[t][kind]=batch(()=>under(fit[kind],()=>builders[kind](t))))},rotor(){return rotor??(rotor=batch(rotorBlade))}};
 })();
-
