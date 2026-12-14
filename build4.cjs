@@ -17,6 +17,7 @@ const artAtlas=read('blender-atlas.js').replace('/*BLENDER_ART_BANK*/[]',JSON.st
 let v=read('v3.html').replace(/\r\n/g,'\n').split('// Embedded (base64)')[0];
 function sub(a,b){if(!v.includes(a))throw Error(a);v=v.replaceAll(a,b)}
 sub('</style>',read('mobile.css')+'</style>');
+sub('// Road furniture and collectibles, in meters. Travel is along local +X.',read('ground-art.js')+'\n// Road furniture and collectibles, in meters. Travel is along local +X.');
 sub('function box(p,r,c,k=0){',read('finish-detail.js')+'\nfunction box(p,r,c,k=0){\n if(k<=2&&min(...r)>.115&&max(...r)>.35)return bevelBox(p,r,c,k);');
 sub('noise(w.xz*9.)*.05+noise(w.xz*1.1)*.048+.045*(hash(floor(w.xz*360.))-.5)', 'noise(w.xz*5.)*.025+noise(w.xz*.85)*.033+.016*noise(w.xz*22.)*(1.-smoothstep(3.,15.,dist))');
 sub('base+=a-.045;gloss=.025;', 'base+=a-.038;gloss=.042;shine=46.;');

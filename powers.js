@@ -130,21 +130,8 @@ function tryPower(e){
 }
 const clearance={crate:.78,duck:2.43,pool:.16,jump:.425,log:.49,gap:.24,tall:1.84,
  wall:1.04,cone:.96,truck:2.67,rail:1.38,tire:1.62,pipe:2.36,flag:2.69};
-const crest=batch(()=>{
- for(let k=0;k<3;k++){
-  let y=.31+k*.61;
-  box([0,y,0],[.69,.58,2.1],0x5325ae,1);
-  for(let s of sides)box([-.36,y,s*.962],[.04,.57,.09],0xbd74ff,15);
-  for(let s of sides)cyl([-.38,y-.14,.43*s],[-.38,y+.13,0],.066,0xffecff,15,7)
- }
-});
-const roller=batch(()=>{
- for(let j=-2;j<=2;j++){
-  box([0,.72,j*.39],[.3,1.29,.35],j%2?0xff8721:0x26202a);
-  ball([0,.14,j*.39],.14,black)
- }
- for(let s of sides)cyl([-.19,.58,s*.36],[-.19,.93,0],.066,white,15)
-});
+const crest=groundStagePiece('tall');
+const roller=groundStagePiece('rail');
 const truckMesh=batch(()=>{
  box([0,.98,0],[3.42,.52,1.94],0xff8b09);
  box([1.01,1.76,0],[1.49,1.35,1.91],0xffb51a);
@@ -156,25 +143,9 @@ const truckMesh=batch(()=>{
  }
  for(let i=-3;i<=3;i++)box([-1.73,1.34,i*.26],[.12,1.23,.26],i%2?0xffd136:0x302330)
 });
-const overhead=[0,1].map(i=>batch(()=>{
- for(let s of sides)box([0,1.55,4.18*s],[.21,3.1,.22],chrome,2);
- if(i)cyl([0,2.02,-4.26],[0,2.02,4.26],.32,0x1452b9,1,16);
- else box([0,2.19,0],[.16,1,8.39],0x0754b7,15);
- for(let j=-3;j<=3;j++){
-  if(i)cyl([0,2.02,j*1.27-.061],[0,2.02,j*1.27+.061],.34,0x00b8ff,15,13);
-  for(let s of sides)cyl([-.37,2.2,j*1.23+.34*s],[-.37,1.92,j*1.23],.073,white,15)
- }
-}));
-const crack=batch(()=>{
- for(let j=-5;j<=5;j++){
-  let x=.17*sin(j*5);
-  box([x,.017,j*.242],[.73,.024,.25],0x10121f);
-  for(let s of sides)box([x+s*.4,.034,j*.242],[.1,.02,.26],0xffad12,15)
- }
-});
-const debris=[0,1].map(i=>batch(()=>{
- for(let j=0;j<24;j++)ball([.65*sin(j*13),.058,cos(j*2.3)],[.15,i?.016:.088,.083],i?(j%2?0xe47818:0xffc03c):0x938680,0,6,4)
-}));
+const overhead=['flag','pipe'].map(groundStagePiece);
+const crack=groundStagePiece('gap');
+const debris=['stone','leaves'].map(groundStagePiece);
 const goldPath=batch(()=>{
  for(let s of sides)cyl([-.78,.028,.44*s],[.78,.028,.44*s],.041,0xffb21c,15,6);
  for(let s of sides)cyl([-.38,.03,.22*s],[0,.03,0],.039,0xffe050,15,6)

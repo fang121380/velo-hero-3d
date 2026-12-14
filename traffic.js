@@ -78,14 +78,7 @@ function moveTraffic(e){
   cueClass='laneCue'
  }
 }
-const roadClosure=batch(()=>{
- for(let s of sides){
-  box([0,1,s*1.14],[.42,2,.19],graf);
-  ball([0,2.02,s*1.14],.118,0xff5117,15,9,6);
-  under(M(tr(-.22,1.07,0),rx(s*.66)),()=>box(O,[.1,.17,2.48],white,15))
- }
- box([0,1.04,0],[.31,1.58,2.32],0xc93026,2)
-});
+const roadClosure=groundStagePiece('closure');
 const motorPod=batch(()=>{
  ball(O,[.51,.29,.39],0x204465,1,20,12);
  ball([-.42,0,0],[.14,.14,.24],0xff4f33,15,12,8);

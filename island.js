@@ -6,10 +6,7 @@ const starMesh=batch(()=>{
   const a=pt(j),b=pt(j+1);face([a[0],a[1],-.04],[b[0],b[1],-.04],[b[0],b[1],.04],[a[0],a[1],.04],0xc57b10,1)
  }
 });
-const bumpMesh=batch(()=>{
- for(let j=-4;j<=4;j++)box([0,.055,j*.28],[.84,.14,.28],j%2?0xffc820:0x223148);
- for(let s of sides)box([s*.46,.025,0],[.065,.04,2.52],white)
-});
+const bumpMesh=groundStagePiece('bump');
 // Side-parted bob with a continuous curved fringe and a blunt hem.
 const bobSkin=0xffd7c6;
 const bobHead=batch(()=>{

@@ -1,27 +1,6 @@
-const lowGate=batch(()=>{
- for(let s of sides){
-  box([0,1.28,4.11*s],[.32,2.56,.23],0x15335e,2);
-  box([-.18,1.24,4.11*s],[.04,2.48,.094],0x37edff,15);
-  for(let j=0;j<4;j++)box([0,.25+j*.33,4.11*s],[.39,.13,.3],0x137bea,15)
- }
- box([0,2.04,0],[.31,.74,8.25],0x0148cc,15);
- for(let h of [1.69,2.4])box([-.167,h,0],[.05,.056,8.28],0x32eaff,15);
- for(let z of [-2.7,0,2.7]){
-  for(let h of [2,2.25])for(let s of sides)cyl([-.19,h+.086,z+.32*s],[-.19,h-.098,z],.061,white,15,8);
-  for(let s of sides)box([-.186,2.055,z+.88*s],[.05,.105,.46],0x3bdaff,15);
- }
-});
-const logMesh=batch(()=>{
- cyl([0,.244,-1.33],[0,.244,1.33],.24,0xbf5420,0,14);
- for(let z of [-1.1,-.71,.71,1.1])cyl([0,.244,z-.073],[0,.244,z+.073],.251,0xffa400,15,14);
- for(let s of sides)cyl([-.23,.49,s*.23],[-.23,.67,0],.05,0xffda22,15)
-});
-const tireMesh=batch(()=>{
- ring(O,.589,.21,0x1a2232,0,32,9,1.5);
- for(let s of sides)ring([0,0,.25*s],.595,.072,0xe82914,15,32,6);
- for(let i=0;i<18;i++)under(rz(T*i/18),()=>box([0,.773,0],[.113,.083,.27],i%3?0x343c4a:0xff3622,i%3?0:15));
- for(let i=0;i<3;i++)under(rz(T*i/3),()=>box([0,.22,0],[.12,.48,.25],0xff6522,15))
-});
+const lowGate=groundStagePiece('duck');
+const logMesh=groundStagePiece('log');
+const tireMesh=groundStagePiece('tire');
 const zones=[['晴海公路',0],['青松山谷',0],['落日大桥',1],['暮光街区',1],['流光隧道',2],['霓虹港湾',2],['云上雪岭',0]];
 function pineAt(x,z,h,snow){
  cyl([x,-.3,z],[x,h*.56,z],.21,0x64442b,0,7,.115);
