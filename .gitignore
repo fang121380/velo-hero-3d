@@ -5,3 +5,5 @@ pagescli/node_modules/
 oldRemote
 oldRoot
 __pycache__/
+artifacts/
+.DS_Store

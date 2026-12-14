@@ -4,6 +4,8 @@ Starting point: `fang121380/velo-hero-3d` at `89719dd049ab0542cfae34fb1fde9ca0fc
 
 ## Build and runtime
 
+The exact five exports shipped in this version are checked in under `artwork/blender-atlases/`. Verify their SHA-256 values against the adjacent manifest. This route reproduces the game without Blender, private source files or network access.
+
 - `node build4.cjs` keeps the original native scenery path without an art bank.
 - `VELO_ART_DIR=/absolute/path/to/atlas-dir node build4.cjs` requires all five `stage-{0..4}.json.gz` exports. It emits byte-identical `releases/game.html` and `releases/index.html`, each with all files embedded, including original audio clips. A single HTML runs under `file://` and needs no server, worker, asset fetch or external CDN.
 - Atlas release data uses compact triangulated Blender geometry, linked section instances and native material approximations. Blender procedural material effects, Cycles exposures and light linking do not become an offline engine dependency; the game uses its original lighting, shadows, weather and time states.
@@ -20,3 +22,17 @@ CHROMIUM_PATH=/usr/bin/chromium node check-blender-atlas.cjs releases/game.html 
 ```
 
 The five native route distances remain 11,730, 12,490, 13,210, 13,860, and 14,650 m.
+
+## Re-export, inventory and regression
+
+The editable Blender project is not required to build or play. If you have an editable map, run the repo’s exporter with a zero-based stage number:
+
+```sh
+blender -b path/to/map.blend --python-exit-code 19 -P tools/blender/export_blender.py -- --stage 0 --out /tmp/stage-0.json.gz
+VELO_ART_DIR=artwork/blender-atlases node build4.cjs
+npm ci
+node tools/qa/audit-item-gallery.cjs releases/game.html artifacts/qa/item-gallery --five --shots
+node tools/qa/compare-seeded-spawns.cjs tools/qa/seeded-spawns-before-art.json artifacts/qa/item-gallery/seeded-spawns.json
+```
+
+Install Chrome, or set `VELO_CHROMIUM` to a suitable Chromium executable for the QA tools. The gallery creates disposable fixtures and does not change the built release.

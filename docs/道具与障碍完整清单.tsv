@@ -1,0 +1,81 @@
+group	id	display	mesh	draw_source	notes
+pickup	coin	星星	starMesh	island.js	normal, arc, high, deck, tube roof, aerial and temporary reward share geometry
+pickup	guard	护盾	guardMesh	pickup-art.js	road, opening, roof, box; bonus crate uses it as emblem
+pickup	shoes	弹跳鞋	activityIcons.shoes	pickup-art.js	road, roof, box; jumping star stream spawned by activities
+pickup	flight	自由飞行	activityIcons.flight	pickup-art.js	gated road, roof, box; free-flight stars plus sentinel
+pickup	magnet	磁铁	magnetMesh	v3.html	independent original badge; draw spins like coin
+pickup	boost	冲刺	boostMesh	pickup-art.js	bonus trail spawns coins, not lightning copies
+pickup	cool	能量芯	coolToken	pickup-art.js	mini cooldown pickups use shared model scaled .68
+pickup	wind	疾风带	windPad	pickup-art.js	road and roof; temporary bonus windGate is separate
+pickup	mystery	神秘箱	mysteryBox	pickup-art.js	road only; reward is another kind, never box in a box
+static	W/wall	普通隔离墙	barrier	v3.html	also used by sweep and rooftop barrier; custom neck and form gates override
+static	B/crate	木箱	crateMesh	v3.html	runtime Y scale .65, toss, fireball and shield-bonus reuse
+static	P/pool	水坑	poolMesh	v3.html	floor hazard, 1 or 3 logical lanes
+static	C/cone	路锥组	coneMesh	v3.html	pair per lane, toss animation, roof
+static	V/car	道路来车	carMesh	v3.html	.91 X/.63 Y; shares counter sports car with reverse facing
+static	J/jump	跳栏	hurdle	v3.html	1 or 3 lanes, no jump-force change
+static	D/duck	蓝门	lowGate	v3.html	center renders one width-spanning object for 3 logical lanes
+static	L/log	原木	logMesh	v3.html	1 or 3 lanes; moving traffic type aliases have separate visuals
+static	T/tire	滚胎	tireMesh	v3.html	rolling angle travel-driven
+static	H/tall	紫色高墙	crest	powers.js	second-jump wall, shared with air-form challenge
+static	R/rail	滚动护栏	roller	powers.js	lateral motion in tick
+static	U/truck	土方车障碍	truckMesh	powers.js	separate from ride and rooftop dumpBed
+static	G/gap	地缝	crack	powers.js	shallow surface visual, cannot phase through, existing native road remains
+static	F/flag	低横幅	overhead[0]	powers.js	one render shared by 3 logical lanes
+static	Q/pipe	低矮管道	overhead[1]	powers.js	one render shared by 3 logical lanes, different from ride tube
+static	S/stone	碎石	debris[0]	powers.js	shared with Strong form challenge
+static	Y/leaves	落叶堆	debris[1]	powers.js	ground scatter, same factory as stones but distinct visual
+static	X/bump	减速带	bumpMesh	island.js	single-lane raised detail; not windPad
+dynamic	counter/0	逆行跑车	carMesh	traffic.js	shared with V/car, reverse face
+dynamic	counter/1	逆行厢式车	fleet[0]	traffic.js	van
+dynamic	counter/2	逆行双层巴士	fleet[1]	traffic.js	bus; rear camera-only opacity; fatal
+dynamic	sweep	横移隔离墩	barrier	traffic.js	shared with static W, lateral animation
+dynamic	piston	升降柱	pistonBank	traffic.js	retract; mesh intentionally hidden when open
+dynamic	drum	滚动货桶	barrelRoll	traffic.js	rolls and approaches
+dynamic	drone	低空巡航无人机	motorPod + propeller	traffic.js	one low obstacle, separate from high airPatrol
+dynamic	blade	摆动闸臂	swingBeam	traffic.js	fatal if hit, animated height
+dynamic	shutter	升降闸门	loadingShutter	traffic.js	fatal if hit, animated gate
+dynamic	buoy	普通浮标	spinBuoy	traffic.js	variant separate from Coast district floating barrier
+dynamic	hopper	弹跳货箱	cargoLift	traffic.js	variant separate from Harbor cargo
+dynamic	district/0	海岸漂流浮标	localObstacles[0]	traffic.js	bob/approach
+dynamic	district/1	青松运木架	localObstacles[1]	traffic.js	roadside dynamic family
+dynamic	district/2	大桥检修横梁	localObstacles[2]	traffic.js	uses duck collision alias
+dynamic	district/3	港湾悬吊货柜	localObstacles[3]	traffic.js	dynamic height
+dynamic	district/4	雪岭滚雪球	localObstacles[4]	traffic.js	roll and lateral shift
+aux	roadClosure	窄管封路墙	roadClosure	traffic.js, race4.js	outer lane pair; wall override, free middle
+aux	challengeGate/0	复合型护盾挑战闸	challengeDoors[0]	terrain.js, race4.js	wall override
+aux	challengeGate/4	黑暗型穿门挑战闸	challengeDoors[1]	terrain.js, race4.js	wall override
+aux	trafficWarning	闪烁来车危险提醒	warningTile	traffic.js	anchored overlay, not collider
+bonus	guard	护盾破箱	crateMesh + guardMesh	bonus-road.js	shield reward crate, normal wood crate and shield silhouette reused
+bonus	wind	疾风道奖励门	windGate	bonus-road.js	not pad; reward marker
+bonus	cool	冷却小能量芯	coolToken	bonus-road.js	scaled shared item
+bonus	magnet+boost	吸附与双倍分星链	starMesh	bonus-road.js	paired, diagonal, three-wide and fan; two behavior sources
+activity	stars	鞋子和自由飞行星线	starMesh	activities.js	height, magnet interpolation, score unchanged
+activity	airPatrol	高空守卫	airPatrol + propeller + particles	activities.js	free flight and rooftop approach share one sentinel
+ride	sky	高空起飞与屋顶	flightPad + roofModule + roofSupport	excursions.js	roof at 7m; final partial tile geometry
+ride	roofHazards	屋顶五类障碍	dumpBed/tubeSlice/coneMesh/barrier	excursions.js	truck/tube/pipe/cone/barrier, scaled shared visual props
+ride	roofBoosts	屋顶加速板	windPad	excursions.js	same visual as ground, distinct roof scoring
+ride	spring	二次弹射	springPlate + turnRing	excursions.js	shared ring reused by road junction and relay
+ride	relay	接力奖励环	turnRing	excursions.js	five gates; shared ring
+ride	windway	俯身风道	airGate + windRotor	excursions.js	four gates; different from bonus windGate and windPad
+ride	truck	土方车飞坡	rampTile + dumpBed + bridgePier	terrain.js	not static truck
+ride	tube	窄/宽管道与顶面	tubeSkirt + tubeSlice + bridgePier	terrain.js	coverage and hidden rear ceiling preserved
+ride	trestle	林间栈桥	elevatedTiles[0] + bridgePier	terrain.js	actual id and slope preserved
+ride	ice	冰川滑道	elevatedTiles[1] + bridgePier	terrain.js	unique ice color/texture and surface
+cue	airMarks/0	青色跳跃引导	airMarks[0]	excursions.js	floating ring, foot, dotted segment, takeoff
+cue	airMarks/1	紫色高跳引导	airMarks[1]	excursions.js	second-jump cues, not pickups
+cue	goldPath	闪耀路线提示	goldPath	powers.js	non-colliding skill line
+cue	fireball	火球与碎片	fireMesh + particles	powers.js	skill effect, not collectible
+cue	junction	路口	turnSign + turnRing + roadTrim	road.js, island.js	standalone signage; same ring used by relay and spring
+cue	finish	终点	finish	v3.html	fixed world prop, not random row; end registry alias
+cue	gallery	主题连廊	gallery[stage]	traffic.js	native map environment, no separate item
+logic	edge	赛道边界	none	race4.js	collision-only shape; underlying native lane geometry unchanged
+logic	airDrone	空中撞击类型	none	activities.js	collision-only alias for airPatrol
+logic	district	区域障碍渲染别名	traffic.js localObstacles	traffic.js	no registry ghost; dynamic dispatch draws every region
+logic	end	结束标记	finish	v3.html	fixed course prop, no random item
+logic	weave	追光移动星线	starMesh	terrain.js	drawRides deliberately skips mesh here
+logic	form	五形态十种路线	shared stars/doors/wall/crate/stone	terrain.js	not 10 missing independent meshes
+logic	tubeGhost	挑战管道双层星星预览	starMesh	race4.js	same object may draw roof+under before decision; suppressed during magnet
+logic	visibility	收走、碎裂、缩回效果	shared meshes	race4.js / traffic.js	gone/phased/toss/fully retracted piston/bus fade intentional
+logic	unbuilt	历史演示文件	none	build4.cjs	goodies.js/race.js/root game.html are not live release inputs
+logic	roofVent	未挂接的屋顶通风件	roofVent	excursions.js:189	built at initialization but never drawn or spawned; dormant mesh only, not a sixth rooftop hazard

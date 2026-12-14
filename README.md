@@ -50,7 +50,17 @@
 
 ## 本地构建
 
-运行 npm ci 后执行 node build4.cjs。构建以 v3.html 的渲染部分为基础，嵌入地图、追赶者、道路、技能、比赛和音频模块，同时生成两个入口。根目录的旧 HTML 不作为发布入口。
+先运行 `npm ci` 安装测试依赖。本次五图精修版可从仓库离线重建：
+
+```sh
+VELO_ART_DIR=artwork/blender-atlases node build4.cjs
+```
+
+Windows PowerShell 可先执行 `$env:VELO_ART_DIR = "artwork/blender-atlases"`，再运行 `node build4.cjs`。不设置变量则生成旧美术的轻量版本。解压已构建版本后，可直接用浏览器离线打开 `releases/game.html`。
+
+[更新历程](更新历程.md) · [道具与障碍图鉴](docs/道具与障碍图鉴.md) · [Blender 资产与验收](README-BLENDER-ATLAS.md)
+
+构建以 v3.html 的渲染部分为基础，嵌入地图、追赶者、道路、技能、比赛和音频模块，同时生成两个入口。根目录的旧 HTML 不作为发布入口。
 
 可执行 python -m http.server 4173 --bind 127.0.0.1 --directory releases 预览。有本机 Chrome 时，node check4.cjs 检查五区通关、速度、音频、技能和不同视口，node multi-touch.cjs 检查多指操作。
 

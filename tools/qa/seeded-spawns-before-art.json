@@ -1,0 +1,424 @@
+[
+  {
+    "stage": 0,
+    "pickups": {
+      "coin": 7037,
+      "guard": 51,
+      "boost": 45,
+      "magnet": 51,
+      "wind": 31,
+      "cool": 53,
+      "mystery": 33,
+      "flight": 8,
+      "shoes": 14
+    },
+    "baseObstacles": {
+      "wall": 21,
+      "jump": 74,
+      "cone": 24,
+      "duck": 60,
+      "bump": 14,
+      "tall": 37,
+      "pool": 69,
+      "crate": 48,
+      "flag": 54
+    },
+    "traffic": {
+      "district/0": 64,
+      "counter/0": 39,
+      "counter/2": 33,
+      "counter/1": 33,
+      "buoy": 16,
+      "sweep": 9,
+      "shutter": 10,
+      "drum": 9,
+      "hopper": 7,
+      "piston": 7,
+      "drone": 5,
+      "blade": 4
+    },
+    "rides": {
+      "truck": 10,
+      "form": 58,
+      "weave": 11,
+      "tube": 16,
+      "relay": 9,
+      "sky": 13,
+      "spring": 5,
+      "windway": 5,
+      "trestle": 4
+    },
+    "roofHazards": {
+      "tube": 27,
+      "cone": 25,
+      "barrier": 16,
+      "truck": 24,
+      "pipe": 20
+    },
+    "roofPickups": {
+      "magnet": 9,
+      "cool": 15,
+      "boost": 8,
+      "guard": 15,
+      "flight": 3,
+      "shoes": 2
+    },
+    "formRoutes": {
+      "0/0": 6,
+      "0/1": 6,
+      "1/0": 6,
+      "1/1": 5,
+      "2/0": 6,
+      "2/1": 6,
+      "3/0": 6,
+      "3/1": 6,
+      "4/0": 6,
+      "4/1": 5
+    },
+    "ghostTests": {
+      "nonDynamicDistrict": 0,
+      "randomAirDrone": 0,
+      "randomEdge": 0,
+      "randomFinish": 0
+    }
+  },
+  {
+    "stage": 1,
+    "pickups": {
+      "coin": 7118,
+      "wind": 35,
+      "mystery": 48,
+      "guard": 48,
+      "boost": 59,
+      "shoes": 18,
+      "cool": 43,
+      "magnet": 44,
+      "flight": 8
+    },
+    "baseObstacles": {
+      "gap": 48,
+      "log": 83,
+      "bump": 22,
+      "tall": 73,
+      "stone": 28,
+      "leaves": 22,
+      "crate": 54,
+      "jump": 63,
+      "duck": 57
+    },
+    "traffic": {
+      "district/1": 62,
+      "counter/0": 41,
+      "counter/2": 33,
+      "counter/1": 26,
+      "buoy": 11,
+      "sweep": 9,
+      "shutter": 7,
+      "drum": 7,
+      "hopper": 7,
+      "piston": 4,
+      "blade": 3,
+      "drone": 2
+    },
+    "rides": {
+      "trestle": 7,
+      "form": 57,
+      "relay": 10,
+      "truck": 6,
+      "sky": 14,
+      "spring": 8,
+      "tube": 12,
+      "windway": 5,
+      "weave": 11
+    },
+    "roofHazards": {
+      "cone": 28,
+      "barrier": 29,
+      "truck": 18,
+      "pipe": 30,
+      "tube": 18
+    },
+    "roofPickups": {
+      "guard": 16,
+      "boost": 10,
+      "magnet": 14,
+      "cool": 9,
+      "shoes": 5,
+      "flight": 2
+    },
+    "formRoutes": {
+      "0/0": 6,
+      "0/1": 5,
+      "1/0": 6,
+      "1/1": 6,
+      "2/0": 6,
+      "2/1": 6,
+      "3/0": 6,
+      "3/1": 5,
+      "4/0": 6,
+      "4/1": 5
+    },
+    "ghostTests": {
+      "nonDynamicDistrict": 0,
+      "randomAirDrone": 0,
+      "randomEdge": 0,
+      "randomFinish": 0
+    }
+  },
+  {
+    "stage": 2,
+    "pickups": {
+      "coin": 6725,
+      "magnet": 53,
+      "guard": 60,
+      "boost": 51,
+      "mystery": 39,
+      "cool": 64,
+      "shoes": 13,
+      "flight": 9,
+      "wind": 37
+    },
+    "baseObstacles": {
+      "truck": 17,
+      "bump": 22,
+      "tire": 14,
+      "wall": 22,
+      "flag": 48,
+      "crate": 58,
+      "tall": 39,
+      "cone": 12,
+      "rail": 14,
+      "gap": 78,
+      "jump": 39,
+      "duck": 54
+    },
+    "traffic": {
+      "district/2": 72,
+      "counter/0": 45,
+      "counter/2": 33,
+      "buoy": 16,
+      "counter/1": 34,
+      "sweep": 12,
+      "shutter": 11,
+      "drum": 8,
+      "hopper": 8,
+      "piston": 8,
+      "drone": 5,
+      "blade": 3
+    },
+    "rides": {
+      "tube": 18,
+      "form": 56,
+      "sky": 14,
+      "windway": 10,
+      "truck": 6,
+      "trestle": 7,
+      "relay": 5,
+      "spring": 5,
+      "weave": 10
+    },
+    "roofHazards": {
+      "cone": 24,
+      "tube": 27,
+      "truck": 26,
+      "pipe": 22,
+      "barrier": 28
+    },
+    "roofPickups": {
+      "guard": 18,
+      "boost": 9,
+      "cool": 17,
+      "magnet": 6,
+      "shoes": 6
+    },
+    "formRoutes": {
+      "0/0": 6,
+      "0/1": 5,
+      "1/0": 6,
+      "1/1": 5,
+      "2/0": 6,
+      "2/1": 5,
+      "3/0": 6,
+      "3/1": 5,
+      "4/0": 6,
+      "4/1": 6
+    },
+    "ghostTests": {
+      "nonDynamicDistrict": 0,
+      "randomAirDrone": 0,
+      "randomEdge": 0,
+      "randomFinish": 0
+    }
+  },
+  {
+    "stage": 3,
+    "pickups": {
+      "coin": 6930,
+      "cool": 57,
+      "boost": 59,
+      "mystery": 42,
+      "magnet": 54,
+      "guard": 45,
+      "wind": 43,
+      "shoes": 15,
+      "flight": 10
+    },
+    "baseObstacles": {
+      "tire": 14,
+      "flag": 51,
+      "car": 41,
+      "cone": 24,
+      "pipe": 48,
+      "bump": 21,
+      "tall": 38,
+      "truck": 15,
+      "jump": 63,
+      "crate": 40,
+      "rail": 14,
+      "duck": 48
+    },
+    "traffic": {
+      "district/3": 71,
+      "counter/0": 47,
+      "counter/2": 41,
+      "counter/1": 31,
+      "buoy": 14,
+      "sweep": 15,
+      "shutter": 11,
+      "drum": 10,
+      "hopper": 5,
+      "piston": 7,
+      "drone": 5,
+      "blade": 4
+    },
+    "rides": {
+      "tube": 14,
+      "form": 55,
+      "windway": 10,
+      "truck": 10,
+      "weave": 6,
+      "sky": 15,
+      "trestle": 10,
+      "relay": 5,
+      "spring": 5
+    },
+    "roofHazards": {
+      "truck": 28,
+      "tube": 28,
+      "pipe": 26,
+      "cone": 30,
+      "barrier": 26
+    },
+    "roofPickups": {
+      "boost": 16,
+      "magnet": 12,
+      "cool": 16,
+      "shoes": 7,
+      "guard": 8,
+      "flight": 1
+    },
+    "formRoutes": {
+      "0/0": 6,
+      "0/1": 5,
+      "1/0": 6,
+      "1/1": 5,
+      "2/0": 6,
+      "2/1": 5,
+      "3/0": 6,
+      "3/1": 5,
+      "4/0": 6,
+      "4/1": 5
+    },
+    "ghostTests": {
+      "nonDynamicDistrict": 0,
+      "randomAirDrone": 0,
+      "randomEdge": 0,
+      "randomFinish": 0
+    }
+  },
+  {
+    "stage": 4,
+    "pickups": {
+      "coin": 7125,
+      "boost": 68,
+      "magnet": 52,
+      "cool": 52,
+      "mystery": 41,
+      "guard": 52,
+      "flight": 11,
+      "wind": 39,
+      "shoes": 15
+    },
+    "baseObstacles": {
+      "gap": 97,
+      "log": 57,
+      "flag": 72,
+      "bump": 17,
+      "tall": 72,
+      "crate": 44,
+      "pool": 46,
+      "wall": 14,
+      "leaves": 22,
+      "stone": 16
+    },
+    "traffic": {
+      "district/4": 85,
+      "counter/0": 45,
+      "counter/2": 41,
+      "buoy": 16,
+      "counter/1": 31,
+      "sweep": 11,
+      "shutter": 7,
+      "drum": 6,
+      "hopper": 4,
+      "piston": 2,
+      "drone": 1,
+      "blade": 1
+    },
+    "rides": {
+      "ice": 5,
+      "form": 58,
+      "tube": 12,
+      "sky": 13,
+      "relay": 9,
+      "truck": 10,
+      "spring": 5,
+      "weave": 3,
+      "windway": 5,
+      "trestle": 12
+    },
+    "roofHazards": {
+      "cone": 19,
+      "barrier": 20,
+      "truck": 25,
+      "tube": 23,
+      "pipe": 27
+    },
+    "roofPickups": {
+      "boost": 12,
+      "cool": 13,
+      "guard": 11,
+      "magnet": 9,
+      "shoes": 5,
+      "flight": 2
+    },
+    "formRoutes": {
+      "0/0": 6,
+      "0/1": 5,
+      "1/0": 6,
+      "1/1": 6,
+      "2/0": 6,
+      "2/1": 6,
+      "3/0": 6,
+      "3/1": 6,
+      "4/0": 6,
+      "4/1": 5
+    },
+    "ghostTests": {
+      "nonDynamicDistrict": 0,
+      "randomAirDrone": 0,
+      "randomEdge": 0,
+      "randomFinish": 0
+    }
+  }
+]
