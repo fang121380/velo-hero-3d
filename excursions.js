@@ -13,16 +13,16 @@ function flightPose(parts){
  }
  const torso=M(tr(-.19,.8+.08*stretch,0),rz(-.37-.72*stretch),rx(.08*sin(clock*4)));
  parts.length=0;
- parts.push([rider,torso]);
+ pilotBody(parts,torso);
  for(let j=0;j<2;j++){
   const s=sides[j],hip=tf(torso,[.012,.135,.206*s]);
   const ankle=add(hip,[-.21-.445*stretch,-.58+.43*stretch+.043*s,.025*s]);
-  limb(hip,ik(hip,ankle,.355,.342,[1,-1,.32*s]),ankle,false,s);
-  parts.push([foot,M(tr(...ankle),rz(-1.77*stretch),tr(0,-.079,0))]);
+  const footPose=M(tr(...ankle),rz(-1.77*stretch),tr(0,-.079,0));
+  pilotLimb(parts,s,'leg',hip,ik(hip,ankle,.355,.342,[1,-1,.32*s]),ankle,tf(footPose,[.16,.079,0]),footPose,foot);
   const shoulder=tf(torso,[.052,.622,s*.231]);
   const wrist=add(shoulder,[.42+.09*stretch,.19-.015*stretch,.19*s]);
-  limb(shoulder,ik(shoulder,wrist,.295,.284,[0,-1,.42*s]),wrist,true,s);
-  parts.push([hands[j],M(tr(...wrist),tr(.048,-.038,0))])
+  const handPose=M(tr(...wrist),tr(.048,-.038,0));
+  pilotLimb(parts,s,'arm',shoulder,ik(shoulder,wrist,.295,.284,[0,-1,.42*s]),wrist,tf(handPose,[.074,.032,0]),handPose,hands[j])
  }
 }
 const roofHeight=7,roofLanding=74,skyApproachClearance=32,skyExitClearance=84;

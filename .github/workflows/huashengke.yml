@@ -23,6 +23,7 @@ jobs:
         working-directory: artwork/blender-atlases
       - run: VELO_ART_DIR=artwork/blender-atlases node build4.cjs
       - run: node online/build.cjs
+      - run: node online/validate-release.cjs
       - run: npm install --prefix "$RUNNER_TEMP/tools" --ignore-scripts playwright-core@1.56.1
       - name: Verify offline gameplay and incremental upgrades
         env:

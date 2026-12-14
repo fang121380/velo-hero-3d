@@ -1,8 +1,7 @@
 // Run from the repository root. Never log tickets, account credentials or claim URLs.
 const fs=require('node:fs'),{execFileSync}=require('node:child_process'),path=require('node:path');
-const crypto=require('node:crypto'),os=require('node:os'),assert=require('node:assert/strict');
+const os=require('node:os'),assert=require('node:assert/strict'),{verifyRelease:verify,sha}=require('./validate-release.cjs');
 const url='https://gicp.fun/s/vyn2vd/',resource='1797228634001214079';
-const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'velo-publish-'));
 const env={...process.env};delete env.HSK_FILE_KEY;
 const read=f=>fs.readFileSync(path.join('web-dist',f));
@@ -23,14 +22,6 @@ function pack(folder,name){
  const archive=path.join(dir,name+'.zip');
  execFileSync('zip',['-q',archive,'index.html','sw.js','version.json',...JSON.parse(fs.readFileSync(path.join(folder,'version.json'))).files.map(x=>x.file)],{cwd:folder,env});
  return archive
-}
-function verify(manifest,reader){
- assert.equal(manifest.schema,1);assert.equal(manifest.files.length,10);
- const assets=manifest.files.map(f=>{
-  assert(/^[a-f0-9]{64}\.txt$/.test(f.file));
-  const b=reader(f.file);assert.equal(sha(b)+'.txt',f.file);return b.toString()
- });
- assert.equal(sha(assets.pop().replace(/@@asset(\d)@@/g,(_,i)=>assets[i])),manifest.game)
 }
 try{
  verify(m,read);assert.equal(sha(read('index.html')),m.entry);

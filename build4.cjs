@@ -13,10 +13,22 @@ const atlasBank=atlasDir?atlasLengths.map((meters,stage)=>{
  return bytes.toString('base64')
 }):[];
 const artAtlas=read('blender-atlas.js').replace('/*BLENDER_ART_BANK*/[]',JSON.stringify(atlasBank));
+const pilotDir=process.env.VELO_PILOT_DIR||'artwork/pilots';
+const pilotIds=['cow','titan'];
+const pilotBank=pilotIds.map(id=>{
+ const name=path.join(pilotDir,id+'.json.gz');
+ if(!fs.existsSync(name))return '';
+ const raw=fs.readFileSync(name),src=JSON.parse(gunzipSync(raw));
+ if(src.version!==1||src.id!==id||!Array.isArray(src.parts)||!src.parts.some(p=>p.id==='body'))throw Error('Invalid Blender pilot '+name);
+ return raw.toString('base64')
+});
+if(pilotBank.some(Boolean)&&!pilotBank.every(Boolean))throw Error('Build both Blender pilots together');
+const pilotScript=read('pilots.js').replace('/*PILOT_ART_BANK*/[]',JSON.stringify(pilotBank));
+
 
 let v=read('v3.html').replace(/\r\n/g,'\n').split('// Embedded (base64)')[0];
 function sub(a,b){if(!v.includes(a))throw Error(a);v=v.replaceAll(a,b)}
-sub('</style>',read('mobile.css')+'</style>');
+sub('</style>',read('mobile.css')+read('pilot.css')+'</style>');
 sub('// Road furniture and collectibles, in meters. Travel is along local +X.',read('ground-art.js')+'\n// Road furniture and collectibles, in meters. Travel is along local +X.');
 sub('function box(p,r,c,k=0){',read('finish-detail.js')+'\nfunction box(p,r,c,k=0){\n if(k<=2&&min(...r)>.115&&max(...r)>.35)return bevelBox(p,r,c,k);');
 sub('noise(w.xz*9.)*.05+noise(w.xz*1.1)*.048+.045*(hash(floor(w.xz*360.))-.5)', 'noise(w.xz*5.)*.025+noise(w.xz*.85)*.033+.016*noise(w.xz*22.)*(1.-smoothstep(3.,15.,dist))');
@@ -170,4 +182,4 @@ v=v.slice(0,boostStart)+`const magnetMesh=badge(0xd375ff,()=>{
  }
 });\n`+v.slice(magnetLast);
 let race=['dynamic-road-art.js','pickup-art.js','traffic-art.js','traffic.js','terrain.js','excursions.js','districts.js','journey.js','bonus-road.js','activities.js','race4.js'].map(read).join('\n');
-for(const file of ['game','index'])fs.writeFileSync('releases/'+file+'.html',v+sound+zones+read('road.js')+'\n'+artAtlas+'\n'+read('island.js')+read('powers.js')+race+'</script></body></html>');
+for(const file of ['game','index'])fs.writeFileSync('releases/'+file+'.html',v+sound+zones+read('road.js')+'\n'+artAtlas+'\n'+pilotScript+'\n'+read('island.js')+read('powers.js')+race+'</script></body></html>');

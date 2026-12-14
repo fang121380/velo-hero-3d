@@ -99,8 +99,7 @@ function updateBonusRoad(speed,dt=0){
    shieldTime=0;shield=false;inv=max(inv,.68);points+=500;
    burst(1,30);sfx('break');say('护盾破箱 +500',.8)
   }else if(e.kind==='cool'){
-   for(let i=0;i<cds.length;i++)cds[i]=max(0,cds[i]-.5);
-   addLight(5);points+=80;burst(1,6);sfx('perfect')
+   addLight(5);points+=80;applyClockRelief(.5,'小闹钟');burst(1,6);sfx('perfect')
   }else if(e.kind==='wind'){
    points+=150;burst(3,8);sfx('perfect')
   }

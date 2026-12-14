@@ -7,6 +7,21 @@ function persist(){
  save('Journey1',JSON.stringify(journey));
  if(pref('Journey1','')!==JSON.stringify(journey))$('#saveWarn').hidden=false
 }
+function pilotLegacyGrades(j){
+ if(!j||!Array.isArray(j.medals)||j.medals.length>5)return null;
+ const grade=Array.from({length:5},(_,i)=>j.medals[i]??0);
+ if(grade.some(n=>!Number.isInteger(n)||n<0||n>3)||!grade.some(Boolean))return null;
+ const count=grade.filter(Boolean).length;
+ if(grade.some((n,i)=>i<count?!n:!!n)||j.open!==Math.min(4,count))return null;
+ return grade
+}
+function pilotImportGrades(j){
+ const grades=pilotLegacyGrades(j);
+ if(!pilotIsLocal||pilotLabMode||!grades||pref('LegacyMedals2','')==='1')return false;
+ journey.medals=grades.map((n,i)=>max(n,journey.medals[i]||0));
+ journey.open=max(journey.open,min(4,journey.medals.filter(Boolean).length));
+ persist();save('LegacyMedals2','1');return true
+}
 function initJourney(){
  $('#buffs').insertAdjacentHTML('beforeend','<span id="routeStatus" hidden></span>');
  $('#mixers').insertAdjacentHTML('beforebegin','<button id="revive" hidden></button>');
@@ -16,8 +31,9 @@ function initJourney(){
   const j=JSON.parse(pref('Journey1','null'));
   if(j&&Number.isInteger(j.open)&&j.open>=0&&j.open<5&&Number.isSafeInteger(j.wallet)&&j.wallet>=0&&Array.isArray(j.owned)&&j.owned.includes(0)&&Array.isArray(j.records)&&Array.isArray(j.medals))journey=j
  }catch{}
- stage=localPlay?0:journey.open;best=journey.records;
- if(localPlay){journey.open=levels.length-1;journey.owned=palettes.map((_,i)=>i)}
+ try{if(pilotIsLocal&&!pilotLabMode)pilotImportGrades(JSON.parse(localStorage.getItem('coastJourney1')||'null'))}catch{}
+ stage=0;best=journey.records;
+ if(localPlay){journey.open=levels.length-1;journey.owned=palettes.map((_,i)=>i);journey.wallet=200}
  const chosen=+pref('Form',0);
  defaultForm=form=owns(chosen)&&prices[chosen]!=null?chosen:0;
  $('#stages').innerHTML='<button id="mapButton"></button>';
@@ -25,9 +41,16 @@ function initJourney(){
  $('#style').onclick=()=>openBook(false);
  $('#closeAtlas').onclick=()=>$('#atlas').close()
 }
+function pilotRecord(){
+ if(!pilotInfo())return best;
+ const key=pilotId==='cow'?'cow':'titan:'+titanTier()+':'+titanSelectedTune();
+ journey.pilotRecords=journey.pilotRecords&&typeof journey.pilotRecords==='object'&&!Array.isArray(journey.pilotRecords)?journey.pilotRecords:{};
+ if(!Array.isArray(journey.pilotRecords[key]))journey.pilotRecords[key]=[];
+ return journey.pilotRecords[key]
+}
 function refreshMenu(){
  $('#mapButton').textContent='地图　'+(stage+1)+' / 5　'+levels[stage]+'　›';
- $('#record').textContent=(localPlay?'本机全解锁 · ':'')+tracks[stage].dist+' 米 · 积分 '+journey.wallet+' · 最佳 '+(best[stage]||0)+' 分';
+ $('#record').textContent=(localPlay?'本地练习 · 不存纪录 · ':'')+tracks[stage].dist+' 米 · 积分 '+journey.wallet+' · '+(pilotInfo()?'这套配置最佳 ':'最佳 ')+(pilotRecord()[stage]||0)+' 分';
  $('#menu p').textContent='连续避障 '+goalClean()+' 次　 ·　收集 '+goalStars()+' 枚星章';
  style()
 }
@@ -64,13 +87,13 @@ function openBook(map){
  if(!dlg.open)dlg.showModal()
 }
 function results(mode){
- const win=mode==='win',paused=mode==='pause',a=maxClean>=goalClean(),b=coins>=goalStars();
+ const win=mode==='win',paused=mode==='pause',a=maxClean>=goalClean(),b=coins>=goalStars(),oldTitan=titanProgress().unlocked;
  let earned=0;
- if(win){
+ if(win&&!pilotLabMode){
   earned=100+Number(a)*40+Number(b)*40+routeCredit;
   journey.wallet+=earned;journey.open=max(journey.open,min(4,stage+1));
   journey.medals[stage]=max(journey.medals[stage]||0,1+Number(a)+Number(b));
-  newRecord=points>(best[stage]||0);best[stage]=max(points,best[stage]||0);persist()
+  const record=pilotRecord();newRecord=points>(record[stage]||0);record[stage]=max(points,record[stage]||0);persist()
  }
  $('#mixers').hidden=!paused;
  const retry=$('#revive'),balance=journey.wallet;
@@ -78,10 +101,11 @@ function results(mode){
  retry.disabled=balance<reviveCost;
  retry.textContent=(retry.disabled?'积分不足':'原地复活')+' · '+reviveCost+' 积分';
  $('#stars').textContent=win?'★'.repeat(1+Number(a)+Number(b)):levels[stage];
- $('#panel h2').textContent=paused?'已暂停':win?'抵达终点　+'+earned+' 积分':crashName?'致命碰撞 · '+crashName:'挑战失败';
- $('#panel p').innerHTML=(paused?levels[stage]:win?(stage<4?'下一站　'+levels[stage+1]:'五区通关 · 新路线敬请期待'):'矮路障和擦边只减速，护盾可挡一次致命碰撞')+
+ $('#panel h2').textContent=paused?'已暂停':win?(pilotLabMode?'练习结束 · 成绩未保存':'抵达终点　+'+earned+' 积分'):crashName?'致命碰撞 · '+crashName:'挑战失败';
+ $('#panel p').innerHTML=(paused?levels[stage]:win?(pilotLabBridge?'固定样本 · '+pilotLabBegin+'→'+pilotLabEnd+' 米':stage<4?'下一站　'+levels[stage+1]:'五区通关 · 新路线敬请期待'):'矮路障和擦边只减速，护盾可挡一次致命碰撞')+
  '<br>'+floor(travel)+' 米　'+points+' 分　'+elapsed.toFixed(1)+' 秒<br>'+(a?'✓ ':'○ ')+'连续避障 '+maxClean+'/'+goalClean()+'　'+(b?'✓ ':'○ ')+'星章 '+coins+'/'+goalStars()+'<br><small>'+
- (mode==='fail'?'形态积分余额 '+balance+' · 复活后保护 3 秒':'通关 100 · 挑战各 40 · 专线 +'+routeCredit+' 积分')+'</small>';
+ (pilotLabMode?'练习不会写入出场积分、成就或个人纪录':mode==='fail'?'形态积分余额 '+balance+' · 复活后保护 3 秒':'通关 100 · 挑战各 40 · 专线 +'+routeCredit+' 积分')+'</small>';
  $('#again').hidden=!win&&!paused;$('#next').textContent=paused?'继续':win?(stage<4?'下一站':'回到地图'):'重新挑战';
+ if(win&&!pilotLabMode)$('#panel p').insertAdjacentHTML('beforeend',pilotWinNote(oldTitan));
  sfx(paused?'pause':win?'finish':'fail')
 }

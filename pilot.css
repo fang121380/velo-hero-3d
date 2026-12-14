@@ -1,0 +1,63 @@
+#stages{flex-wrap:wrap}#pilotButton{padding-inline:12px;font-weight:700;font-size:clamp(11px,3vw,15px)}#pilotAtlas{color:#eefaff;background:#102c49f7;border:1px solid #557999;border-radius:20px;padding:18px;width:min(410px,88vw);box-shadow:0 12px 36px #00142e9a}#pilotAtlas::backdrop{background:#041528ab}#pilotAtlas h2{font-size:22px;margin:3px 0 14px}#closePilot{float:right;font-size:12px;padding:5px 11px}#pilotOptions{display:grid;gap:8px}#pilotOptions button{text-align:left;min-height:58px;background:#193e63;border:1px solid #547da2;color:white;border-radius:12px;padding:8px 12px}#pilotOptions button[aria-pressed=true]{border-color:#f5d271}#pilotOptions small{display:block;margin-top:4px;color:#badaee;font-weight:400}#pilotText{min-height:1.2em;margin:10px 0 0;color:#ffe1a0;font-size:13px}
+#pilotAtlas{max-height:84dvh;overflow:auto}#pilotAtlas h3{margin:8px 0 2px;color:#d6b9ff}#titanGoal{margin:4px 0 8px;font-size:12px;color:#fce1a9}#titanSkins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#titanSkins button{color:#f5e9ff;background:#362a51;border:1px solid #8e6db3;text-align:left;border-radius:8px;padding:5px 7px;min-height:40px}#titanSkins button:disabled{opacity:.55}#titanSkins button[aria-pressed=true]{border-color:#ffd471;background:#50376b}#titanSkins small{display:block;color:#e0c9f5;font-size:10px;font-weight:400}.pilotReward{color:#e5bbff}
+#titanTuneLabel,#pilotImportLabel{display:flex;align-items:center;gap:9px;margin:11px 0 4px;font-size:13px;color:#fce9ff;flex-wrap:wrap}#pilotImportLabel[hidden]{display:none}#titanTune,#pilotImport{max-width:100%;min-height:35px;color:#fff6ff;background:#32284a;border:1px solid #8e6db3;border-radius:8px;font:inherit}#titanTuneText{font-size:12px;margin:6px 0 0;color:#f1d9ff;line-height:1.44}#pilotLabBridge{display:block;margin:5px auto;padding:6px 9px;font-size:13px}#pilotLabInfo{display:block;color:#ffe2a3;text-align:center;font-size:11px;line-height:1.3}
+#pilotLabControls{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}#pilotLabControls button{min-height:34px;padding:5px 8px;font-size:12px;margin:4px 0 0}
+
+/* Rider faces: compact roster and on-demand controls, no live-game styling. */
+:is(#pilotAtlas,#titanSkinAtlas){--garage-text:#f4f6f8;--garage-muted:#bdc7d3;--garage-gold:#e9c486;--garage-line:#3a4b60;--garage-pane:#142131;box-sizing:border-box;width:min(706px,calc(100vw - 22px));height:fit-content;min-height:0;max-width:none;max-height:min(86vh,720px);max-height:min(86dvh,720px);border:1px solid #44566b;padding:0;margin:auto;border-radius:15px;background:var(--garage-pane);color:var(--garage-text);box-shadow:0 19px 66px #020a17cb;overflow:hidden;font:500 14px/1.5 system-ui,"Microsoft YaHei UI",sans-serif;text-align:left}
+:is(#pilotAtlas,#titanSkinAtlas)[open]{display:flex;flex-direction:column}
+:is(#pilotAtlas,#titanSkinAtlas) *{box-sizing:border-box;min-width:0}
+:is(#pilotAtlas,#titanSkinAtlas) [hidden]{display:none!important}
+:is(#pilotAtlas,#titanSkinAtlas)::backdrop{background:#09111cbb}
+:is(#pilotAtlas,#titanSkinAtlas) .pilot-head{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--garage-line);padding:10px 17px;gap:12px}
+:is(#pilotAtlas,#titanSkinAtlas) .pilot-head h2{margin:0;line-height:1.2;letter-spacing:.02em;font-size:clamp(20px,4.7vw,25px);font-weight:800}
+:is(#pilotAtlas,#titanSkinAtlas) #closePilot{float:none;flex:none;min-height:40px;min-width:54px;border:1px solid #4d5e73;border-radius:7px;color:var(--garage-text);padding:5px 10px;background:#242f40;font-size:13px}
+:is(#pilotAtlas,#titanSkinAtlas) .pilot-body{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#607389 #162433;scrollbar-gutter:stable;padding:13px 17px 15px}
+:is(#pilotAtlas,#titanSkinAtlas) .pilot-body::-webkit-scrollbar{width:8px}
+:is(#pilotAtlas,#titanSkinAtlas) .pilot-body::-webkit-scrollbar-track{background:#162433}
+:is(#pilotAtlas,#titanSkinAtlas) .pilot-body::-webkit-scrollbar-thumb{border:2px solid #162433;border-radius:6px;background:#607389}
+:is(#pilotAtlas,#titanSkinAtlas) #pilotOptions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+:is(#pilotAtlas,#titanSkinAtlas) #pilotOptions button{display:grid;justify-items:center;align-content:center;gap:5px;min-height:100px;color:var(--garage-text);background:#1b2939;border:1px solid var(--garage-line);border-radius:8px;padding:7px 5px;text-align:center}
+:is(#pilotAtlas,#titanSkinAtlas) #pilotOptions button[aria-pressed="true"]{border-color:var(--garage-gold)}
+:is(#pilotAtlas,#titanSkinAtlas) #pilotOptions button:disabled{opacity:.65}
+:is(#pilotAtlas,#titanSkinAtlas) #pilotOptions img{display:block;width:clamp(51px,13vw,70px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:7px;background:#182334}
+:is(#pilotAtlas,#titanSkinAtlas) #pilotOptions b{font-size:14px;line-height:1.28;white-space:normal;overflow-wrap:anywhere}
+:is(#pilotAtlas,#titanSkinAtlas) #pilotText{min-height:0;margin:8px 0 0;color:var(--garage-gold);font-size:13px}
+:is(#pilotAtlas,#titanSkinAtlas) #pilotText:empty{display:none}
+:is(#pilotAtlas,#titanSkinAtlas) .pilot-detail{margin:9px 0 0;padding:3px 0 3px 10px;border-left:2px solid var(--garage-gold);overflow-wrap:anywhere}
+:is(#pilotAtlas,#titanSkinAtlas) .pilot-detail h3,:is(#pilotAtlas,#titanSkinAtlas) .pilot-wardrobe h3{margin:0;color:var(--garage-text);font-size:15px;line-height:1.35;font-weight:800}
+:is(#pilotAtlas,#titanSkinAtlas) .pilot-detail p{margin:3px 0 0;color:var(--garage-muted);font-size:13px;line-height:1.45}
+:is(#pilotAtlas,#titanSkinAtlas) .pilot-wardrobe{margin-top:12px;padding-top:10px;border-top:1px solid var(--garage-line)}
+:is(#pilotAtlas,#titanSkinAtlas) .pilot-wardrobe-head{display:flex;justify-content:space-between;align-items:baseline;gap:4px 9px;flex-wrap:wrap;margin-bottom:7px}
+:is(#pilotAtlas,#titanSkinAtlas) #titanGoal{margin:0;color:var(--garage-muted);font-size:12px;white-space:normal;overflow-wrap:anywhere}
+:is(#pilotAtlas,#titanSkinAtlas) #titanSkins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+:is(#pilotAtlas,#titanSkinAtlas) #titanSkins button{min-height:45px;padding:6px 8px;text-align:left;color:var(--garage-text);background:#1b2939;border:1px solid var(--garage-line);border-radius:7px;white-space:normal;overflow-wrap:anywhere}
+:is(#pilotAtlas,#titanSkinAtlas) #titanSkins button:disabled{opacity:1;color:#a9b7c7;background:#172434;border-color:#334459}
+:is(#pilotAtlas,#titanSkinAtlas) #titanSkins button[aria-pressed="true"]{background:#1b2939;border-color:var(--garage-gold)}
+:is(#pilotAtlas,#titanSkinAtlas) #titanSkins b{display:block;font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+:is(#pilotAtlas,#titanSkinAtlas) #titanSkins small{display:block;margin:3px 0 0;color:var(--garage-muted);font-size:11px;line-height:1.2}
+:is(#pilotAtlas,#titanSkinAtlas) #titanSkins small:empty{display:none}
+:is(#pilotAtlas,#titanSkinAtlas) .pilot-tuning,:is(#pilotAtlas,#titanSkinAtlas) .pilot-import{padding-top:8px;border-top:1px solid var(--garage-line);margin-top:10px;color:var(--garage-muted);font-size:12px}
+:is(#pilotAtlas,#titanSkinAtlas) :is(.pilot-tuning,.pilot-import) summary{cursor:pointer;min-height:28px;padding:3px 0;color:var(--garage-text)}
+:is(#pilotAtlas,#titanSkinAtlas) #titanTuneLabel,:is(#pilotAtlas,#titanSkinAtlas) #pilotImportLabel{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:8px;margin:5px 0;color:var(--garage-muted)}
+:is(#pilotAtlas,#titanSkinAtlas) :is(#titanTune,#pilotImport){width:100%;max-width:100%;min-height:38px;padding:5px 7px;color:var(--garage-text);background:#243144;border:1px solid #51647a;border-radius:7px}
+:is(#pilotAtlas,#titanSkinAtlas) #titanTuneText{margin:5px 0 0;color:var(--garage-muted);font-size:12px}
+:is(#pilotAtlas,#titanSkinAtlas) :is(button,select,summary):focus-visible{outline:2px solid var(--garage-gold);outline-offset:2px}
+@media(max-width:505px){
+ :is(#pilotAtlas,#titanSkinAtlas) .pilot-head{padding:9px 12px}
+ :is(#pilotAtlas,#titanSkinAtlas) .pilot-body{padding:11px 11px 12px}
+ :is(#pilotAtlas,#titanSkinAtlas) #pilotOptions{gap:6px}
+ :is(#pilotAtlas,#titanSkinAtlas) #pilotOptions button{min-height:86px}
+ :is(#pilotAtlas,#titanSkinAtlas) #titanSkins{grid-template-columns:repeat(2,minmax(0,1fr))}
+ :is(#pilotAtlas,#titanSkinAtlas) .pilot-wardrobe-head{display:block}
+}
+/* Independent skins entry; #style is the original shape button. */
+#titanSkinAtlas{width:min(595px,calc(100vw - 22px))}
+#titanSkinAtlas #closeTitanSkins{float:none;flex:none;min-height:40px;min-width:54px;border:1px solid #4d5e73;border-radius:7px;color:var(--garage-text);padding:5px 10px;background:#242f40;font-size:13px}
+#titanSkinAtlas #titanGoal{margin:0 0 9px}
+#titanSkinAtlas #titanSkinStatus{margin:6px 0 0;color:var(--garage-gold);font-size:12px}
+#titanSkinAtlas #titanSkinStatus:empty{display:none}
+#titanSkins{grid-template-columns:repeat(3,minmax(0,1fr))}
+#deck #skill[data-gravity='1']{touch-action:none}
+#deck #skill.gravity-wait i{opacity:.72}
+#pilotLabControls #cowSkimLab[hidden]{display:none!important}

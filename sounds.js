@@ -1,9 +1,14 @@
 // Embedded (base64) BGM & dialogue banks. Every key accepts an array of takes.
 const soundtrack={menu:[],cruise:[],fast:[],extreme:[],danger:[],finish:[],fail:[],record:[]};
 const dialogue={start:[],jump:[],duck:[],crash:[],shield:[],boost:[],combo:[],danger:[],finish:[],fail:[],record:[]};
-const localPlay=location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-const slot=localPlay?'coastTest:':'coast';
-const pref=(key,d)=>{try{return localStorage.getItem(slot+key)??d}catch{return d}},save=(key,val)=>{try{localStorage.setItem(slot+key,val)}catch{}};
+// Public boot keeps the original same-origin save; drills remain standalone-only.
+const pilotIsLocal=!globalThis.veloPublicRelease&&(location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname));
+const pilotLabMode=pilotIsLocal&&new URLSearchParams(location.search).get('lab')==='1';
+const localPlay=pilotLabMode; // old shape/map conveniences are practice-only
+const slot=pilotLabMode?'coastRiderLab:':pilotIsLocal?'coastRiderCareer:':'coast';
+const practicePrefs=new Map();
+const pref=(key,d)=>{try{return (pilotLabMode?practicePrefs.get(key):localStorage.getItem(slot+key))??d}catch{return d}},
+ save=(key,val)=>{try{if(pilotLabMode)practicePrefs.set(key,String(val));else localStorage.setItem(slot+key,val)}catch{}};
 let muted=pref('Mute','0')==='1',audio,master,soundBus,musicBus,samples,wind,roadBed,weatherBed,bedTime=0,spokeTime=0;
 let trackNode=null,trackName='',voiceUntil=0,musicTier=0,decoded=new Map(),voicePending=false;
 function gainNode(to,level=1){

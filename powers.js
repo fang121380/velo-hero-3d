@@ -9,11 +9,12 @@ let defaultForm=0,cds=[0,0,0,0,0],shieldTime=0,lightMeter=0,glory=0,smash=0,phas
 let halfCD=0,fireStart=0,fireLane=0,fireDeck=null,lightRush=0,airy=false;
 function resetAbilities(){
  halfCD=lightRush=fireStart=fireLane=0;fireDeck=null;airy=false;
- form=defaultForm;cds.fill(0);shieldTime=lightMeter=glory=smash=phase=jumpBase=glide=flare=turnStreak=lag=0;
+ form=pilotInfo()?0:defaultForm;cds.fill(0);shieldTime=lightMeter=glory=smash=phase=jumpBase=glide=flare=turnStreak=lag=0;
  bends=[];lastMed=-100;queuedGlide=airReady=second=false;closeWheel();$('#deck').hidden=true;style()
 }
 function addLight(n){if(form!==2||glory||lightMeter>=100)return;let old=lightMeter;lightMeter=min(100,lightMeter+n);if(floor(old/25)<floor(lightMeter/25)){lightRush=1.3;burst(3,8)}}
 function updateAbilities(dt){
+ pilotUpdate(dt);
  halfCD=max(0,halfCD-dt);lightRush=max(0,lightRush-dt);
  let firing=smash>0;
  for(let i=0;i<5;i++)cds[i]=max(0,cds[i]-dt);
@@ -25,6 +26,7 @@ function updateAbilities(dt){
 function raiseShield(){shield=true;shieldTime=5;burst(1,14);sfx('shield');say('护盾 · 5 秒',.75)}
 function glideUnavailable(){return flightActive()||droppingFlight||isFlying()}
 function useSkill(){
+ if(pilotInfo())return pilotUseSkill();
  if(state!=='play'||cds[form]>0)return;
  if(form===0&&shield)return say('前盾已开启');
  if(form===1&&glideUnavailable())return say('飞行中 · 落地后可滑翔');
@@ -45,7 +47,7 @@ function useSkill(){
  flare=.38;burst([1,5,3,0,5][form],15);sfx('skill',form);powerHUD()
 }
 function changeForm(i){
- if(!owns(i)||state!=='play'||form===i)return;
+ if(pilotInfo()||!owns(i)||state!=='play'||form===i)return;
  airReady=i===1&&!!jumping&&!second&&!drop;
  form=i;refreshChallenges();flare=.42;closeWheel();burst([1,5,3,0,5][i],15);sfx('transform',i);say(palettes[i][0]+' · '+abilities[i][0],.82);powerHUD()
 }
@@ -61,6 +63,7 @@ function label(id,value){
 function show(id,visible){const e=el(id);if(e.hidden===visible)e.hidden=!visible}
 let lastForm=-1,lastProgress=-1;
 function powerHUD(){
+ if(pilotInfo()){lastForm=lastProgress=-1;return pilotHUD()}
  show('#switcher',journey.owned.length>1);
  let [name,desc,total,color,icon]=abilities[form],wait=cds[form],lit=form===2&&lightMeter<100;
  show('#deck',state==='play');
@@ -189,7 +192,7 @@ function expiryPulse(){
 }
 function drawPlayer(parts,bike){
  num('expiryGlow',expiryPulse());
- const paint=()=>{for(const [obj,m] of parts)if(cam!==4||obj!==rider)draw(obj,mm(bike,m),wire)};
+ const paint=()=>{for(const [obj,m] of parts)if(cam!==4||!pilotFirstPerson(obj))draw(obj,mm(bike,m),wire)};
  if(!phase){paint();num('expiryGlow',0);return}
  // Depth prepass prevents overlapping limbs from turning the suit opaque.
  gl.colorMask(false,false,false,false);paint();gl.colorMask(true,true,true,true);
@@ -200,6 +203,7 @@ function drawPlayer(parts,bike){
 }
 function suitFX(bike){
  if(state==='home')return;
+ pilotFX(bike);
  if(usesFlightPose())draw(tails[form],M(bike,tr(-.5,.5,0)));
  else if(flare||glide||smash||phase||glory||second||form===2&&lightMeter===100)draw(tails[glory?2:glide||second?1:form],bike);
  if(glory||form===2&&lightMeter===100)draw(halo,M(bike,tr(0,1,0),ry(clock*3)));

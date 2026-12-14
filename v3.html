@@ -854,18 +854,18 @@ function render(){
  let base=M(place(a,lane),ry(-yaw)),bike=M(base,tr(0,bump+height,0),rx(lean+wobble+kick),rz(pitchJump+abs(kick)*.27)),fork=M(tr(...steerTop),rz(steerAngle),ry(-steer),rz(-steerAngle),tr(...mul(steerTop,-1)));
  const root=M(tr(-.211-.105*duck,.759-.025*rebound+.003*sin(cycle*2)*level,.005*sin(cycle)*level),rx(.014*sin(cycle)*level-.18*lean),rz(-.066-.925*duck-.078*speedFx-.062*rebound+.011*clamp(accel,-6,3)+.009*cos(2*cycle)*level+.009*sin(clock*2)),ry(.035*sin(.89*clock)+.24*steer));
  const parts=[[chassis,I],[steering,fork],[wheel,M(tr(...rear),rz(-turn))],[wheel,M(fork,tr(...front),rz(-frontTurn))],[cog,M(tr(...rear),rz(-turn))],[crank,M(tr(...bb),rz(-cycle))]];
- parts.push([rider,root]);
+ pilotBody(parts,root);
  dynMesh=batch(()=>{
   chain(cycle);
   for(let j=0;j<2;j++){
    let s=sides[j],p=add(bb,[cr*cos(cycle)*s,-cr*sin(cycle)*s,.208*s]),f=M(tr(...p),rz(.098*s*cos(cycle+.4)-.045),tr(-.049,.012,0));
-   parts.push([pedal,M(tr(...p),rz(.098*s*cos(cycle+.4)-.045))],[foot,f]);
+   parts.push([pedal,M(tr(...p),rz(.098*s*cos(cycle+.4)-.045))]);
    let ankle=tf(f,[0,.079,0]),hip=tf(root,[.012,.135,.206*s]),knee=ik(hip,ankle,.355,.342,[1,.02,.55*s]);
-   limb(hip,knee,ankle,false,s);
+   pilotLimb(parts,s,'leg',hip,knee,ankle,tf(f,[.16,.079,0]),f,foot);
    let palm=M(fork,tr(grip[0],grip[1],s*grip[2]));
-   parts.push([hands[j],palm]);
+
    let shoulder=tf(root,[.052-.17*s*steer,.622,s*.231]),wrist=tf(palm,[-.048,.038,0]),elbow=ik(shoulder,wrist,.295,.284,[.03-duck*.6,-1,(.84+duck)*s]);
-   limb(shoulder,elbow,wrist,true,s)
+   pilotLimb(parts,s,'arm',shoulder,elbow,wrist,tf(palm,[.074,.032,0]),palm,hands[j])
   }
  },dynMesh);
  parts.push([dynMesh,I]);

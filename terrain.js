@@ -44,6 +44,7 @@ const formRoutes=[
 ];
 function formChallenge(r){
  r.owner=form;r.variant??=floor(rideIndex/2)%2;
+ if(pilotInfo()&&r.owner===0)r.variant=1;
  r.name=formRoutes[form][r.variant];
  const stride=r.len/10,track=r.track*mirror,v0=roadPaceAt(r.x)/3.6;
  const barrier=(x,type)=>{
