@@ -168,72 +168,166 @@ function finishScene(r){
  if(r.kind==='windway'){boost=max(boost,3.5);sfx('boost')}
  if(r.kind==='relay'){startMagnet();sfx('magnet')}
 }
-const roofModule=batch(()=>{
- box([0,-.28,0],[4.12,.55,8.24],0x263b54);
- for(const k of [-1,0,1]){
-  box([0,-.018,k*2.7],[4.12,.036,2.7],k===0?0x435c79:0x384e6a);
+// Visual-only finishing vocabulary shared by the special routes and temporary wind reward.
+// Profiles follow the five maps' palettes; action colours remain invariant across maps.
+const routeLiveries=[
+ {base:0x355266,coat:0x386774,edge:0xc7d1cc,brace:0x657d85,tread:0x2a4954,code:0xe5ad5d}, // coast enamel / sandstone
+ {base:0x344a46,coat:0x426557,edge:0xb9c5ac,brace:0x667565,tread:0x29453e,code:0xc99d58}, // pine green / larch
+ {base:0x34485e,coat:0xa95343,edge:0xb9c7d2,brace:0x7a899c,tread:0x314655,code:0xffb257}, // red structural steel
+ {base:0x252c49,coat:0x514678,edge:0xaab3cf,brace:0x596888,tread:0x363957,code:0xefa358}, // harbour indigo / violet
+ {base:0x344c6c,coat:0x4a6188,edge:0xd5e8ed,brace:0x7295ab,tread:0x425570,code:0xefb85f}  // snow zinc / frost
+];
+const routeSignals={air:0x5bd7ef,wind:0x67edc8,spring:0xbf83e7,relay:0x72e7d9,cream:0xffe4ab,power:0xffc561};
+// Move top-only markings into one contiguous batch, keeping normals face-up.
+function routePanelMark(ps,y,c,k=0){
+ const winding=ps.reduce((t,p,i)=>{const q=ps[(i+1)%ps.length];return t+p[0]*q[1]-p[1]*q[0]},0);
+ const a=(winding>0?ps.slice().reverse():ps).map(([x,z])=>[x,y,z]);
+ face(a[0],a[1],a[2],a[3],c,k)
+}
+function routeChevron(x,y,w,l,c,k=0){
+ for(const side of sides)routePanelMark([[x-l,.98*w*side],[x-l*.65,w*side],[x+l*.51,0],[x+l*.16,0]],y,c,k)
+}
+function routeBolt(x,y,z,c){
+ // Recessed hardware at the facing surface, never an additional obstacle.
+ box([x,y,z],[.075,.026,.075],c,1)
+}
+const routeKit=routeLiveries.map(m=>{
+ const S=routeSignals;
+ return {
+  roof:batch(()=>{
+   // Original 4.12 m deck, +Y normal, and lane marks/rails. Flush seams only.
+   box([0,-.28,0],[4.12,.55,8.24],m.base);
+   for(const k of [-1,0,1]){
+    const z=k*2.7;box([0,-.018,z],[4.12,.036,2.7],k===0?m.brace:m.tread);
+    box([-1.985,.003,z],[.065,.005,2.6],m.base);
+    for(const s of sides)box([.13,.001,z+.99*s],[3.12,.002,.042],m.base)
+   }
+   for(const s of sides){
+    box([0,.008,s*1.35],[2.2,.016,.07],0xc5d5e0);
+    box([0,.24,s*4.09],[4.12,.48,.12],m.coat);
+    box([0,.49,s*4.09],[4.12,.06,.15],m.edge,1);
+    box([0,.366,s*4.021],[1.82,.057,.019],s<0?S.air:S.cream,15);
+    box([0,-.121,s*4.102],[4.12,.07,.026],m.edge,1);
+    for(const x of [-1.5,1.5]){
+     box([x,.282,s*4.011],[.16,.21,.019],m.brace,1);
+     routeBolt(x,.464,s*4.055,m.base)
+    }
+   }
+  }),
+  support:batch(()=>{
+   for(const s of sides){
+    box([0,3.3,s*4.35],[1.05,6.6,.45],m.base);
+    box([0,3.25,s*4.58],[.34,5.8,.04],m.edge,17);
+    box([0,6.37,s*3.97],[1.45,.5,1.14],m.coat);
+    for(const y of [.12,2.16,4.24,6.19]){
+     box([0,y,s*4.357],[.95,.15,.429],m.brace,1);
+     for(const x of [-.32,.32])box([x,y,s*4.575],[.089,.089,.039],m.edge,1)
+    }
+    for(const y of [1.16,1.38,1.60]){
+     under(M(tr(0,y,s*4.115),rz(-.56)),()=>box(O,[.80,.072,.045],m.code))
+    }
+    cyl([.325,5.03,s*4.332],[-.32,6.35,s*4.02],.062,m.edge,1,6)
+   }
+  }),
+  roofDrive:batch(()=>{
+   // Dedicated roof traction strip in the original pickup pad's visual envelope.
+   box([0,.026,0],[4.32,.064,2.22],m.base);
+   box([0,.059,0],[4.14,.038,1.98],m.tread);
+   for(const s of sides){
+    box([0,.095,1.039*s],[4.27,.076,.119],m.brace,1);
+    box([0,.129,1.027*s],[4.01,.018,.049],S.wind,15);
+    for(const x of [-1.68,1.68])routeBolt(x,.117,1.075*s,m.edge);
+    box([.4,.225,1.04*s],[.30,.235,.141],m.coat);
+    box([.4,.343,1.039*s],[.16,.02,.095],S.wind,15)
+   }
+   for(const x of [-1.27,0,1.27])routeChevron(x,.098,.78,.64,S.wind,15);
+   // The vertical sign is a visual beacon, not a gate or a solid. Existing pad bounds are retained.
+   for(const j of [-1,1])for(const s of sides){
+    cyl([.39,1.05+j*.206,.38*s],[.39,1.24+j*.206,0],.073,m.base,1,6);
+    cyl([.304,1.05+j*.206,.38*s],[.304,1.24+j*.206,0],.041,j===1?S.wind:S.cream,15,6)
+   }
+  }),
+  launch:batch(()=>{
+   box([0,.04,0],[5,.08,2.36],m.base);
+   box([0,.078,0],[4.84,.018,2.14],m.tread);
+   for(const s of sides){
+    box([0,.1,1.13*s],[5,.10,.08],m.coat);
+    box([0,.137,1.12*s],[4.92,.026,.043],S.air,15);
+    for(const x of [-2.19,-1.39,1.39,2.19])routeBolt(x,.095,s*1.01,m.edge);
+    for(const y of [1.23,1.62]){
+     cyl([-.04,y,.47*s],[.18,y+.17,.09*s],.037,S.cream,15,6)
+    }
+    for(let j=0;j<3;j++)box([-2.19+j*.18,.081,.56*s],[.08,.014,.25],m.code);
+   }
+   for(let i=-1;i<=1;i++)routeChevron(i*1.41,.103,.74,.72,S.air,15);
+   box([2.18,.094,0],[.095,.016,1.66],m.edge,1)
+  }),
+  spring:batch(()=>{
+   box([0,.04,0],[3.7,.1,2.35],m.base);
+   box([0,.094,0],[3.47,.018,1.99],0x503968);
+   for(const s of sides){
+    box([0,.13,1.09*s],[3.7,.12,.10],m.brace,1);
+    box([0,.175,1.09*s],[3.5,.025,.048],S.power,15);
+    for(const x of [-1.53,1.53]){
+     box([x,.119,.79*s],[.31,.026,.24],m.coat);
+     routeBolt(x,.141,.79*s,m.edge)
+    }
+    for(const x of [-.95,0,.95])box([x,.091,.58*s],[.4,.019,.48],m.brace)
+   }
+   for(const x of [-1.,0,1.])routeChevron(x,.128,.78,.84,S.spring,15)
+  }),
+  windGate:batch(()=>{
+   // The original open cross section is unchanged; teal edges distinguish crouch entry.
+   for(const s of sides){
+    box([0,1.52,1.21*s],[.24,3.04,.15],m.coat);
+    box([-.13,1.52,1.21*s],[.05,2.97,.07],m.edge,1);
+    box([-.158,1.54,1.21*s],[.006,2.82,.044],S.wind,15);
+    for(const h of [.22,1.07,2.37,2.86])box([0,h,1.21*s],[.24,.078,.15],m.base);
+    for(const x of [-.089,.089])box([x,.183,1.21*s],[.059,.076,.15],m.code);
+    for(let j=0;j<2;j++)cyl([-.175,1.66+j*.42,0],[-.175,1.96+j*.42,s*.55],.047,S.wind,15,7)
+   }
+   box([0,2.96,0],[.43,.15,2.56],m.base);
+   box([-.20,2.966,0],[.028,.094,1.70],m.brace,1);
+   for(const s of sides)box([-.218,2.967,s*.73],[.008,.053,.16],m.code,15)
+  }),
+  rotor:batch(()=>{
+   // Airfoil blades with compact hub and fixed glow; no change to rotation or its safety cue.
+   ball(O,.15,m.base,1,8,5);
+   cyl([-.079,0,0],[.079,0,0],.102,m.edge,1,10,.089);
+   for(let i=0;i<5;i++)under(rx(i*T/5),()=>{
+    box([0,.235,0],[.074,.30,.096],m.coat);
+    under(rz(.145),()=>box([0,.398,-.042],[.063,.278,.099],S.wind,15))
+   })
+  }),
+  relayRing:batch(()=>{
+   // Clear opening; the previous route cue is a hoop of radius 1.17 m. Stay inside it.
+   under(ry(P/2),()=>{
+    ring(O,1.124,.075,m.base,1,34,5,.70);
+    for(let i=0;i<6;i++){
+     const t=i*T/6;
+     ring(O,1.172,.031,S.relay,15,7,4,.68,t+.07,t+.86);
+     const x=cos(t)*1.143,y=sin(t)*1.143;
+     ball([x,y,.014],[.068,.068,.059],i%3===0?S.cream:m.edge,i%3===0?15:1,8,5)
+    }
+   })
+  })
  }
- for(const s of sides){
-  box([0,.008,s*1.35],[2.2,.016,.07],0xa8c3d5);
-  box([0,.24,s*4.09],[4.12,.48,.12],0x36536e);
-  box([0,.49,s*4.09],[4.12,.06,.15],0x73cedc,15)
- }
 });
-const roofSupport=batch(()=>{
- for(const s of sides){
-  box([0,3.3,s*4.35],[1.05,6.6,.45],0x354b65);
-  box([0,3.25,s*4.58],[.34,5.8,.04],0x6689ac,17);
-  box([0,6.37,s*3.97],[1.45,.5,1.14],0x36536e)
- }
-});
-const roofVent=batch(()=>{
- box([0,.33,0],[1.75,.66,2.03],0xe76429);
- for(let i=-3;i<=3;i++)box([-.89,.34,i*.27],[.04,.48,.13],0xffe19b,15);
- box([0,.67,0],[1.8,.04,2.1],0x273c56)
-});
-const flightPad=batch(()=>{
- box([0,.04,0],[5,.08,2.36],0x11418a);
- for(const s of sides){
-  box([0,.1,1.13*s],[5,.1,.08],0x57ffff,15);
-  for(let i=-1;i<=1;i++){
-   cyl([i*1.49-.5,.112,.86*s],[i*1.49+.38,.112,0],.106,0x6cffff,15,7);
-   cyl([0,1.18+i*.39,.51*s],[0,1.5+i*.39,0],.065,0xffee76,15,7)
-  }
- }
-});
-const springPlate=batch(()=>{
- box([0,.04,0],[3.7,.1,2.35],0x49206a);
- for(const s of sides){
-  for(let j=-1;j<=1;j++)under(M(tr(j,.14,.41*s),ry(-s*.58)),()=>box(O,[.22,.07,1],0xff80ef,15));
-  box([0,.13,1.09*s],[3.7,.12,.1],0xffd727,15)
- }
-});
-const windRotor=batch(()=>{
- for(let i=0;i<5;i++)under(rx(i*T/5),()=>box([0,.31,0],[.1,.5,.15],0x87ffed,15));
- ball(O,.15,cream,1,8,5)
-});
-const airGate=batch(()=>{
- for(const s of sides){
-  box([0,1.52,1.21*s],[.24,3.04,.15],0x164e72);
-  box([-.13,1.52,1.21*s],[.05,2.97,.07],0x2effd2,15);
-  for(let j=0;j<2;j++)cyl([-.18,1.66+j*.42,0],[-.18,1.96+j*.42,s*.55],.065,0x62ffea,15,7)
- }
- box([0,2.96,0],[.43,.15,2.56],0x346693)
-});
+const currentRouteKit=()=>routeKit[stage]||routeKit[0];
 function drawScene(r,shadow){
- const d=travel-r.x,z=r.track*2.7;
+ const d=travel-r.x,z=r.track*2.7,kit=currentRouteKit();
  const at=(x,h=0,k=z)=>M(onRoad(r.x+x,k),tr(0,h,0));
  if(r.kind==='sky'){
   if(r.bypassed)return;
   if(r.airHazard&&!r.landed&&!flightActive()&&(!r.decided||r.entered))drawAirHazard(r.airHazard);
-  if(d<0)draw(flightPad,M(at(0),rz(Math.atan(incline(r.x)))));
+  if(d<0)draw(kit.launch,M(at(0),rz(Math.atan(incline(r.x)))));
   for(let start=roofLanding;start<r.len;start+=4){
    const width=min(4,r.len-start),x=start+width/2;
    if(x<d-12||x>d+(shadow?14:102))continue;
    const slope=incline(r.x+x),stretch=width<4?width/4.12:1;
    // Fit the final partial tile to the deck exit instead of leaving it unsupported.
-   draw(roofModule,M(at(x,roofHeight,0),rz(Math.atan(slope)),scale(Math.hypot(1,slope)*stretch,1,1)));
-   if((start-roofLanding)%16===0)draw(roofSupport,at(x,0,0))
+   draw(kit.roof,M(at(x,roofHeight,0),rz(Math.atan(slope)),scale(Math.hypot(1,slope)*stretch,1,1)));
+   if((start-roofLanding)%16===0)draw(kit.support,at(x,0,0))
   }
   for(const h of r.roofHazards)if(!h.gone&&h.d>d-3&&h.d<d+100){
    const p=at(h.d,roofHeight,h.k*2.7);
@@ -244,18 +338,18 @@ function drawScene(r,shadow){
    else if(h.kind==='cone')draw(coneMesh,p);
    else draw(barrier,p)
   }
-  for(const pad of r.roofBoosts)if(pad.d>d-3&&pad.d<d+100)draw(windPad,at(pad.d,roofHeight,pad.k*2.7))
+  for(const pad of r.roofBoosts)if(pad.d>d-3&&pad.d<d+100)draw(kit.roofDrive,at(pad.d,roofHeight,pad.k*2.7))
  }else if(r.kind==='spring'){
-  for(const x of [0,56])draw(springPlate,M(at(x),rz(Math.atan(incline(r.x+x)))));
-  if(d<28)draw(turnRing,at(28,3.45));
-  if(d<84&&r.bounced!==false)draw(turnRing,at(84,5))
+  for(const x of [0,56])draw(kit.spring,M(at(x),rz(Math.atan(incline(r.x+x)))));
+  if(d<28)draw(kit.relayRing,at(28,3.45));
+  if(d<84&&r.bounced!==false)draw(kit.relayRing,at(84,5))
  }else for(const g of r.gates){
   if(g.d<d-1||g.d>d+98)continue;
   const p=at(g.d,0,g.k*2.7);
-  if(r.kind==='relay')draw(turnRing,M(p,tr(0,1.15,0)));
+  if(r.kind==='relay')draw(kit.relayRing,M(p,tr(0,1.15,0)));
   else{
-   draw(airGate,p);
-   draw(windRotor,M(p,tr(0,2.77,0),rx(clock*11)))
+   draw(kit.windGate,p);
+   draw(kit.rotor,M(p,tr(0,2.77,0),rx(clock*11)))
   }
  }
 }
@@ -266,20 +360,40 @@ function skySection(x){
   return x<=(roofFall&&r===fallJumpRoof?max(end,travel+38):end)
  })
 }
-const airMarks=[0x3affff,0xea81ff].map((tint,level)=>({
+const airMarks=[0x64dff9,0xe3a0fc].map((tint,level)=>({
  marker:batch(()=>{
-  under(ry(P/2),()=>ring(O,.44,.032,tint,15,24,5));
-  for(let j=0;j<=level;j++)for(const s of sides)
-   cyl([0,.52+j*.19,.23*s],[0,.69+j*.19,0],.045,tint,15,6)
+  under(ry(P/2),()=>{
+   ring(O,.427,.040,0x2c4862,1,22,5,.76);
+   for(let j=0;j<4;j++)ring([0,0,.011],.446,.024,tint,15,5,4,.68,j*P/2+.06,j*P/2+1.26)
+  });
+  for(let j=0;j<=level;j++)for(const s of sides){
+   const a=[.002,.520+j*.19,.233*s],b=[.002,.684+j*.19,0];
+   cyl(a,b,.042,0x4a5273,1,6);
+   cyl([-.033,a[1],a[2]],[-.033,b[1],b[2]],.018,tint,15,6)
+  }
  }),
  foot:batch(()=>{
-  under(rx(P/2),()=>ring(O,.28,.034,tint,15,16,4));
-  for(let j=0;j<3;j++)box([0,.14+j*.28,0],[.045,.105,.045],tint,15)
+  under(rx(P/2),()=>{
+   ring(O,.27,.032,0x3c5165,1,16,5);
+   for(let j=0;j<4;j++)ring(O,.288,.020,tint,15,4,4,.66,j*P/2+.06,j*P/2+1.12)
+  });
+  for(let j=0;j<3;j++){
+   box([0,.14+j*.28,0],[.044,.105,.044],0x40536b,1);
+   box([-.025,.14+j*.28,0],[.006,.059,.029],tint,15)
+  }
  }),
- dash:batch(()=>{for(const x of [-.35,0,.35])box([x,0,0],[.21,.055,.065],tint,15)}),
+ dash:batch(()=>{
+  for(const x of [-.35,0,.35]){
+   box([x,0,0],[.21,.055,.065],0x456078,1);
+   box([x,.027,0],[.153,.001,.042],tint,15)
+  }
+ }),
  takeoff:batch(()=>{
-  for(let i=0;i<=level;i++)for(const s of sides){
-   cyl([-i*1.3,.065,.82*s],[.88-i*1.3,.065,0],.105,tint,15,7)
+  for(let i=0;i<=level;i++){
+   const x=-.08-i*1.30;
+   routeChevron(x,.083,.84,.90,0x314f69);
+   routeChevron(x+.02,.089,.71,.78,tint,15);
+   for(const s of sides)box([x-.227,.066,.839*s],[.14,.038,.085],tint,15)
   }
  })
 }));
@@ -311,3 +425,4 @@ function linkArcs(first){
   last.set(key,e)
  }
 }
+

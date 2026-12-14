@@ -106,12 +106,21 @@ function updateBonusRoad(speed,dt=0){
   }
  }
 }
-const windGate=batch(()=>{
+// Temporary wind rewards are open-spanning side beacons, deliberately distinct
+// from the full windway cage. Guard stars and pickup models remain shared.
+const bonusWindKits=routeLiveries.map(m=>batch(()=>{
  for(const s of sides){
-  box([0,.84,s*1.14],[.09,1.68,.09],0x40ffde,15);
-  for(const h of [.38,.96])under(M(tr(0,h,s*1.02),rx(s*.54)),()=>box(O,[.1,.56,.12],0xbafffa,15))
+  box([0,.84,s*1.14],[.089,1.68,.089],m.coat);
+  box([-.047,.85,s*1.14],[.005,1.55,.043],routeSignals.wind,15);
+  for(const z of [.38,.96])under(M(tr(0,z,s*1.02),rx(s*.54)),()=>{
+   box(O,[.1,.56,.12],m.brace,1);
+   box([-.048,.028,0],[.004,.380,.054],routeSignals.wind,15)
+  });
+  box([0,.1,s*1.14],[.1,.14,.086],m.base);
+  box([0,1.627,s*1.14],[.1,.078,.085],m.edge,1);
+  box([-.047,1.59,s*1.14],[.005,.052,.055],routeSignals.cream,15)
  }
-});
+}));
 function drawBonusRoad(shadow){
  for(const e of bonusRoad){
   if(e.gone||!bonusTime(e.kind)||e.x-travel>(shadow?10:75))continue;
@@ -119,7 +128,7 @@ function drawBonusRoad(shadow){
   const p=M(onRoad(x,mix(e.z,lane,m)),tr(0,rideLift(x)+(activeRide?.roof?tubeRoof:0),0));
   if(e.kind==='guard'){
    draw(crateMesh,p);draw(guardMesh,M(p,tr(-.76,.62,0),ry(-P/2)));
-  }else if(e.kind==='wind')draw(windGate,p);
+  }else if(e.kind==='wind')draw(bonusWindKits[stage]||bonusWindKits[0],p);
   else{
    const core=e.kind==='cool';
    const size=core?.68:e.kind==='magnet'?smoothUnit((clock-e.born)/.16):1;
@@ -128,3 +137,4 @@ function drawBonusRoad(shadow){
   }
  }
 }
+
