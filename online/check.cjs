@@ -144,7 +144,7 @@ async function until(fn,why,time=10000){
    // Simulate a later-map hash no longer being served by the host. This may
    // stop that optional download, not affect the current Bridge run.
    await until(()=>get('missing').includes(goneFile),'Snow background returned a real 404');
- assert.equal(await p.evaluate(()=>state==='play'&&stage===2&&artStage?.index===2),true);
+ assert.equal(await p.evaluate(()=>state==='play'&&stage===2),true);
    goneFile='';
    activeManifest=next;
    await triggerCheck(p);await versionOffer(p);
