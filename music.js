@@ -122,12 +122,12 @@ function decodeDuoBgm(){
 function bgmMode(){return state==='home'?'menu':state==='win'||state==='fail'?'end':'race'}
 function wantedBgmKey(){
  const mode=bgmMode(),family=currentPilotMusicFamily();
- return mode==='end'?'end':family==='duo'?'duo':mode
+ return mode==='end'?'end':family==='duo'?'duo-'+mode:mode
 }
 function syncMusic(){
  const t=audio.currentTime,mode=bgmMode();
  let gain=(+$('#bgvol').value/100)**1.35*(mode==='menu'?.39:.61);
- if(t<impactUntil)gain*=.27;
+
  if(Math.abs(musicBus.gain.value-gain)>.0001)steerGain(musicBus,gain,.06);
  pilotMusicRoleChanged();
  const key=wantedBgmKey(),family=trackFamily;
@@ -139,7 +139,7 @@ function syncMusic(){
  request.then(buffer=>{
   if(token!==musicEpoch||key!==wantedBgmKey()||family!==currentPilotMusicFamily()||muted||document.hidden||state==='pause')return;
   const s=audio.createBufferSource(),g=gainNode(musicBus,0);
-  s.buffer=buffer;s.loop=family==='duo'||mode==='race';
+  s.buffer=buffer;s.loop=mode==='race';
   if(family==='duo'){s.loopStart=duoBgmData.loopStart;s.loopEnd=min(duoBgmData.loopEnd,buffer.duration)}
   else s.loopEnd=buffer.duration;
   s.connect(g);trackNode={s,g,family,key};s.start(0);

@@ -181,5 +181,5 @@ v=v.slice(0,boostStart)+`const magnetMesh=badge(0xd375ff,()=>{
   ball([s*.22,.121,.235],[.023,.023,.009],0xf3d2bb,2,9,6);
  }
 });\n`+v.slice(magnetLast);
-let race=['dynamic-road-art.js','pickup-art.js','traffic-art.js','traffic.js','terrain.js','excursions.js','districts.js','journey.js','bonus-road.js','activities.js','race4.js'].map(read).join('\n');
+let race=['dynamic-road-art.js','pickup-art.js','traffic-art.js','traffic.js','terrain.js','excursions.js','districts.js','journey.js','bonus-road.js','activities.js','tide.js','race4.js'].map(read).join('\n');
 for(const file of ['game','index'])fs.writeFileSync('releases/'+file+'.html',v+sound+zones+read('road.js')+'\n'+artAtlas+'\n'+pilotScript+'\n'+read('island.js')+read('powers.js')+race+'</script></body></html>');

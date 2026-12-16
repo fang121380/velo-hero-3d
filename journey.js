@@ -23,6 +23,7 @@ function pilotImportGrades(j){
  persist();save('LegacyMedals2','1');return true
 }
 function initJourney(){
+ $('#paceNotes').insertAdjacentHTML('beforeend','<span id="shoal"><i></i><b id="catchText"></b></span>');
  $('#buffs').insertAdjacentHTML('beforeend','<span id="routeStatus" hidden></span>');
  $('#mixers').insertAdjacentHTML('beforebegin','<button id="revive" hidden></button>');
  $('#revive').onclick=revive;
@@ -106,6 +107,10 @@ function results(mode){
  '<br>'+floor(travel)+' 米　'+points+' 分　'+elapsed.toFixed(1)+' 秒<br>'+(a?'✓ ':'○ ')+'连续避障 '+maxClean+'/'+goalClean()+'　'+(b?'✓ ':'○ ')+'星章 '+coins+'/'+goalStars()+'<br><small>'+
  (pilotLabMode?'练习不会写入出场积分、成就或个人纪录':mode==='fail'?'形态积分余额 '+balance+' · 复活后保护 3 秒':'通关 100 · 挑战各 40 · 专线 +'+routeCredit+' 积分')+'</small>';
  $('#again').hidden=!win&&!paused;$('#next').textContent=paused?'继续':win?(stage<4?'下一站':'回到地图'):'重新挑战';
+ if(!pilotLabBridge){
+  const record=tideRecord();
+  $('#panel p').insertAdjacentHTML('beforeend','<small class="tideSummary">'+(paused?'奶鹕送鱼 · 每 10 星衔 1 尾，完美避障加 5 星进度<br>按箭头转弯，平骑交鱼，腾空翻倍至 ×4<br>撞击或漏转会丢鱼 · 终点自动交付':'交鱼 '+tide.banks+' 次 · 贡献 '+tide.haul+' 分 · 四倍 '+tide.chains+' 次'+(record?'<br>本图完赛送鱼纪录 '+record+' 分':''))+'</small>')
+ }
  if(win&&!pilotLabMode)$('#panel p').insertAdjacentHTML('beforeend',pilotWinNote(oldTitan));
  sfx(paused?'pause':win?'finish':'fail')
 }

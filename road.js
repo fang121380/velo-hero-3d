@@ -155,6 +155,7 @@ function cornerTick(){
   if(g.done||travel<g.x)continue;
   g.done=true;
   if(flightActive()||droppingFlight)continue;
+  tideTurn(g);
   if(g.accepted||glory){turnStreak++;if(glory)points+=250;points+=100+min(turnStreak,5)*25;addLight(13);say('完美转弯 ×'+turnStreak,.81);sfx('perfect')}
   else if(!g.landingGrace){turnStreak=combo=0;damage=form===3?.38:1.29;v*=form===3?.95:.73;if(teaching)say('错过路口 · 自动纠偏',1);sfx('skid')}
  }
