@@ -16,7 +16,7 @@ function upload(file){
  assert(JSON.parse(out).success,'Hosting rejected update')
 }
 function fetchFile(file){
- return execFileSync('curl',['-fsSL','--retry','2','--max-time','100',url+file+'?release='+Date.now()],{env,maxBuffer:110000000})
+ return execFileSync('curl',['-fsSL','--retry','5','--retry-delay','3','--connect-timeout','30','--max-time','300',url+file+'?release='+Date.now()],{env,maxBuffer:110000000})
 }
 function pack(folder,name){
  const archive=path.join(dir,name+'.zip');
