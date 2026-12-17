@@ -1,6 +1,7 @@
 // Execute from the repository root. Keep credentials out of subprocess arguments and logs.
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
-const {execFileSync}=require('node:child_process'),{verifyRelease,sha}=require('./validate-release.cjs');
+const {execFile,execFileSync}=require('node:child_process'),{verifyRelease,sha}=require('./validate-release.cjs');
+const downloadFile=require('node:util').promisify(execFile);
 const url='https://gicp.fun/s/vyn2vd/',resource='1797228634001214079';
 const env={...process.env};delete env.HSK_FILE_KEY;
 const key=process.env.HSK_FILE_KEY;
@@ -27,13 +28,15 @@ async function fetchFile(file,check=()=>true,attempts=4){
  for(let i=0;i<attempts;i++){
   resource.searchParams.set('release',Date.now()+'-'+i);
   try{
-   const res=await fetch(resource,{signal:AbortSignal.timeout(28000),headers:{'cache-control':'no-cache'}});
-   if(!res.ok)throw Error('HTTP '+res.status);
-   const data=Buffer.from(await res.arrayBuffer());
+   const asset=file.endsWith('.txt');
+   const {stdout:data}=await downloadFile('curl',[
+    '-fsSL','--connect-timeout','12','--speed-time','25','--speed-limit','512',
+    '--max-time',asset?'240':'25',resource.href
+   ],{env,encoding:'buffer',maxBuffer:100_000_000});
    if(check(data))return data;
    console.warn('Unexpected response for',file||'entry','on attempt',i+1,'bytes',data.length);
   }catch(e){
-   console.warn('Read failed for',file||'entry','on attempt',i+1,e.name);
+   console.warn('Read failed for',file||'entry','on attempt',i+1,'curl exit',e.code??'unknown');
   }
   if(i+1<attempts)await wait(1800*(i+1));
  }
@@ -82,6 +85,12 @@ async function mirror(m,folder,entry,expected=null){
     try{return JSON.parse(b).entry===sha(oldEntry)}catch{return false}
    });
    const m=JSON.parse(priorManifest);
+   if(m.version===manifest.version){
+    assert.equal(sha(priorManifest),sha(read('version.json')));
+    await mirror(manifest,null,oldEntry,read);
+    console.log('Verified existing live version',manifest.version);
+    return
+   }
    const local=process.env.VELO_PRIOR_WEB;
    if(local){
     const from=name=>fs.readFileSync(path.join(local,name));
