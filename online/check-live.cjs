@@ -13,7 +13,18 @@ const out=process.env.VELO_LIVE_EVIDENCE||'artifacts/live';
    const p=await ctx.newPage(),errors=[],failed=[];
    p.on('pageerror',e=>errors.push(e.message));
    p.on('response',r=>{if(r.url().startsWith(live)&&r.status()>=400)failed.push(new URL(r.url()).pathname)});
-   p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+   let offline=false;
+   const favicon=new URL('/favicon.ico',live).href;
+   const manifest=new URL('version.json',live).href;
+   p.on('console',m=>{
+    if(m.type()!=='error')return;
+    const location=m.location().url,message=m.text();
+    // The shared host serves other unrelated sites at its root.
+    if(location===favicon&&message.includes('404'))return;
+    // The controlled offline reload intentionally prevents the background version query.
+    if(offline&&location.split('?')[0]===manifest&&message.includes('ERR_INTERNET_DISCONNECTED'))return;
+    errors.push({location,message})
+   });
    const snap=key=>p.screenshot({path:path.join(out,width+'-'+key+'.png'),animations:'disabled',timeout:30000});
    const begin=performance.now();
    await p.goto(live,{timeout:60000});
@@ -38,6 +49,7 @@ const out=process.env.VELO_LIVE_EVIDENCE||'artifacts/live';
    assert(sound.voice>.6&&sound.bgm>=28);
    await p.keyboard.press('Escape');await p.locator('#back').click();
    await p.waitForFunction(async()=>!!navigator.serviceWorker.controller&&!!await (await caches.open('velo-v1:'+new URL('./',location.href).href)).match(new URL('active',location.href).href),null,{timeout:30000});
+   offline=true;
    await ctx.setOffline(true);
    await p.reload({timeout:45000});
    await p.waitForFunction(v=>window.rideMode?.()==='home'&&document.documentElement.dataset.version===v,version,{timeout:30000});
