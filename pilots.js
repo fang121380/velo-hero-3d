@@ -433,11 +433,11 @@ function syncPilotSkinButton(){
  const drill=$('#cowSkimLab');if(drill)drill.hidden=pilotId!=='cow';
  if(pilotId==='titan'){
   const skin=titanStages[titanSkin][0];b.dataset.pilotSkin='titan';
-  b.querySelector('span').textContent='皮肤 · '+skin.split(' · ')[0];
+  b.querySelector('span').textContent=skin.split(' · ')[0];
   b.setAttribute('aria-label','选择'+pilotDefs.titan.name+'皮肤，当前'+skin);
   $('#chip').style.background='#e9c486'
  }else{
-  if(b.dataset.pilotSkin){delete b.dataset.pilotSkin;b.removeAttribute('aria-label')}
+  if(b.dataset.pilotSkin){delete b.dataset.pilotSkin;b.setAttribute('aria-label','形态馆')}
  }
 }
 function updatePilotMenu(){
@@ -472,7 +472,7 @@ function initPilots(){
  const titles={'':{name:'奶鹕'},...pilotDefs},box=$('#pilotOptions'),note=$('#pilotDetail'),active=$('#pilotActiveInfo'),passive=$('#pilotPassiveInfo');
  const skinButton=$('#style'),skinDialog=$('#titanSkinAtlas'),skins=$('#titanSkins'),skinNote=$('#titanSkinDetail'),tuning=$('#pilotTuning');
  let heroDetail=false,skinDetail='',pending=false,attempt=0;
- const noDialog=()=>!pilotDialog.open&&!skinDialog.open&&!$('#atlas').open;
+ const noDialog=()=>!pilotDialog.open&&!skinDialog.open&&!$('#atlas').open&&!$('#logbook').open&&!$('#manual').open;
  const showDialog=(d,focus)=>{
   d.showModal();d.querySelector('.pilot-body').scrollTop=0;
   focus?.focus({preventScroll:true})

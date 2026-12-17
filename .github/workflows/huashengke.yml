@@ -2,7 +2,7 @@ name: Publish island game
 on:
   push:
     branches: [main]
-    paths: ['**.js', '**.cjs', '**.css', 'v3.html', 'audio/**', 'artwork/blender-atlases/**', 'online/**', 'releases/**', '.github/workflows/huashengke.yml']
+    paths: ['**.js', '**.cjs', '**.css', 'v3.html', 'harbor.html', 'audio/**', 'artwork/blender-atlases/**', 'online/**', 'releases/**', '.github/workflows/huashengke.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,6 +33,9 @@ jobs:
           node check-blender-native-regression.cjs
           node check4.cjs
           node multi-touch.cjs
+          node check-tide.cjs
+          node check-expedition.cjs
+          node check-fairness.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: game

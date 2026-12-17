@@ -73,7 +73,13 @@ function populateBonus(kind,speed){
 }
 function updateBonusRoad(speed,dt=0){
  magnetWait=max(0,magnetWait-dt);
- if(flightActive()||flightLift>.8){bonusRoad.length=0;return}
+ if(flightActive()||droppingFlight||flightLift>.8){
+  // A new trail must start ahead of the landing. A stale magnet cursor
+  // would instantly award coins for the entire skipped section.
+  bonusRoad.length=0;
+  for(const k in nextBonus)delete nextBonus[k];
+  return
+ }
  if(!bonusRoad.length&&!shieldTime&&!coreTime&&!boost&&!magnet){
   if(Object.keys(nextBonus).length)resetBonusRoad();
   return

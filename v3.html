@@ -162,8 +162,16 @@ if(!gl){document.body.textContent="请使用开启硬件加速、支持 WebGL 2 
 const {sin,cos,tan,atan2,acos,sqrt,hypot,abs,min,max,floor,exp,PI:P}=Math,T=P*2;
 const clamp=(x,a=0,b=1)=>min(b,max(a,x)),mix=(a,b,t)=>a+(b-a)*t,add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>hypot(...a),unit=a=>mul(a,1/(len(a)||1)),lerp=(a,b,k)=>add(a,mul(sub(b,a),k)),X=[1,0,0],Y=[0,1,0],Z=[0,0,1],O=[0,0,0];
 const basis=(x,y,z,p=O)=>[...x,0,...y,0,...z,0,...p,1],tr=(x,y,z)=>basis(X,Y,Z,[x,y,z]),I=tr(0,0,0),rx=a=>basis(X,[0,cos(a),sin(a)],[0,-sin(a),cos(a)]),ry=a=>basis([cos(a),0,-sin(a)],Y,[sin(a),0,cos(a)]),rz=a=>basis([cos(a),sin(a),0],[-sin(a),cos(a),0],Z),scale=(a,b,c)=>basis([a,0,0],[0,b,0],[0,0,c]);
-function mm(a,b){let m=[];for(let j=0;j<16;j+=4)for(let i=0;i<4;i++)m.push(a[i]*b[j]+a[i+4]*b[j+1]+a[i+8]*b[j+2]+a[i+12]*b[j+3]);return m}
-const M=(...l)=>l.reduce(mm),tf=(m,p,w=1)=>[0,1,2].map(i=>m[i]*p[0]+m[i+4]*p[1]+m[i+8]*p[2]+m[i+12]*w);
+function mm(a,b){
+ const m=new Array(16);
+ for(let j=0;j<16;j+=4)for(let i=0;i<4;i++)m[j+i]=a[i]*b[j]+a[i+4]*b[j+1]+a[i+8]*b[j+2]+a[i+12]*b[j+3];
+ return m
+}
+const M=(...l)=>l.reduce(mm);
+function tf(m,p,w=1){
+ const x=p[0],y=p[1],z=p[2];
+ return [m[0]*x+m[4]*y+m[8]*z+m[12]*w,m[1]*x+m[5]*y+m[9]*z+m[13]*w,m[2]*x+m[6]*y+m[10]*z+m[14]*w]
+}
 function view(p,dir){let z=unit(mul(dir,-1)),x=unit(cross(Y,z)),y=cross(z,x);return [[x,y,z].map(a=>a[0]).concat(0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,p),-dot(y,p),-dot(z,p),1),x,y]}
 function persp(f,aspect){return [f/aspect,0,0,0,0,f,0,0,0,0,-1.00013,-1,0,0,-.044,0]}
 let seed=775;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),rn=(a,b)=>mix(a,b,rand()),pick=a=>a[floor(rand()*a.length)];
@@ -173,12 +181,26 @@ function program(v,f){
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p
 }
 let current,locations;function use(p){gl.useProgram(current=p);locations=p.loc??={}}
-const loc=n=>locations[n]??=gl.getUniformLocation(current,n),mat=(n,v)=>gl.uniformMatrix4fv(loc(n),false,v),vec=(n,v)=>gl.uniform3fv(loc(n),v),num=(n,v)=>gl.uniform1f(loc(n),v);
+// Missing uniforms in the sky pass are cached as null, too.
+const loc=n=>Object.hasOwn(locations,n)?locations[n]:(locations[n]=gl.getUniformLocation(current,n)),mat=(n,v)=>gl.uniformMatrix4fv(loc(n),false,v),vec=(n,v)=>gl.uniform3fv(loc(n),v),num=(n,v)=>gl.uniform1f(loc(n),v);
 const vbase=`
 layout(location=0) in vec3 pos;layout(location=1) in vec3 norm;layout(location=2) in vec3 col;layout(location=3) in float kind;layout(location=4) in vec2 uv;
 uniform mat4 model,vp;uniform float time,neck;
+// Instance streams use private kinds only in the vertex stage. The fragment
+// shader receives the original material and RGB for both links and sparks.
+layout(location=5) in vec4 streamX;
+layout(location=6) in vec4 streamY;
+layout(location=7) in vec4 streamZ;
+layout(location=8) in vec3 streamRGB;
+mat3 sparkAxes(){return transpose(mat3(streamX.xyz,streamY.xyz,streamZ.xyz));}
 vec3 point(){
  vec3 pt=pos;
+ if(kind==26.){
+  vec2 along=normalize(streamX.zw-streamX.xy);
+  pt.xy=mix(streamX.xy,streamX.zw,pt.x)+vec2(-along.y,along.x)*pt.y;
+  pt.z+=float(gl_InstanceID&1)*sign(pt.z)*.001;
+ }else if(kind==27.)pt.xy+=streamX.xy;
+ else if(kind==28.)pt=sparkAxes()*pt+vec3(streamX.w,streamY.w,streamZ.w);
  if(neck!=0.){
  float f=smoothstep(.73,.861,pt.y),a=neck*f;
  pt.x-=.076;pt.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*pt.xz;pt.x+=.076;
@@ -207,7 +229,11 @@ vec3 sky(vec3 d){
 const skyProg=program(`out vec2 xy;void main(){xy=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(xy,1,1);}`,atmos+`in vec2 xy;out vec4 color;uniform vec3 right,up,look;void main(){color=vec4(sky(normalize(look+right*xy.x+up*xy.y)),1.);}`);
 const main=program(vbase+`
 out vec3 w,n,c;out vec2 st;flat out int k;
-void main(){w=point();vec3 nn=norm;float a=neck*smoothstep(.73,.861,pos.y);nn.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*nn.xz;n=mat3(model)*nn;c=col;st=uv;k=int(kind+.5);gl_Position=vp*vec4(w,1);}`,atmos+`
+void main(){w=point();vec3 nn=norm;float a=neck*smoothstep(.73,.861,pos.y);nn.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*nn.xz;if(kind==28.)nn=sparkAxes()*nn;n=mat3(model)*nn;c=col;st=uv;k=int(kind+.5);
+ if(k==26){k=1;if((gl_InstanceID&1)==1)c=vec3(239.,248.,255.)/255.;}
+ else if(k==27)k=1;
+ else if(k==28){c=streamRGB;k=15;}
+ gl_Position=vp*vec4(w,1);}`,atmos+`
 uniform float sprint;
 in vec3 w,n,c;in vec2 st;flat in int k;out vec4 color;
 uniform highp sampler2DShadow shadow; uniform mat4 lv,local; uniform float form,lines;
@@ -331,29 +357,57 @@ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl
 let data=[],idx=[],B=I;
 function vertex(p,n,c,k=0,u=0,v=0){
  if(B!==I){p=tf(B,p);n=tf(B,n,0)}
- data.push(...p,...n,...rgb(c),k,u,v)
+ const color=rgb(c);
+ data.push(p[0],p[1],p[2],n[0],n[1],n[2],color[0],color[1],color[2],k,u,v)
 }
-function batch(fn,reuse){
+function batch(fn){
  data=[];idx=[];B=I;fn();
- const o=reuse||{vao:gl.createVertexArray(),vb:gl.createBuffer(),ib:gl.createBuffer(),eb:gl.createBuffer()};
- gl.bindVertexArray(o.vao);gl.bindBuffer(gl.ARRAY_BUFFER,o.vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),reuse?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);
- if(!reuse||idx.length!==o.count){
-  for(let [i,s,offset] of [[0,3,0],[1,3,12],[2,3,24],[3,1,36],[4,2,40]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,48,offset)}
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(idx),gl.STATIC_DRAW);
-  o.count=idx.length;o.edge=false;
+ const o={vao:gl.createVertexArray(),vb:gl.createBuffer(),ib:gl.createBuffer()};
+ // 0xffff is the fixed restart index. Keep 32-bit indices for larger meshes.
+ const narrow=data.length/12<65536;
+ o.count=idx.length;o.indexType=narrow?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT;
+ gl.bindVertexArray(o.vao);gl.bindBuffer(gl.ARRAY_BUFFER,o.vb);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+ for(let [i,s,offset] of [[0,3,0],[1,3,12],[2,3,24],[3,1,36],[4,2,40]]){
+  gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,48,offset)
  }
- gl.bindVertexArray(null);return o
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,narrow?new Uint16Array(idx):new Uint32Array(idx),gl.STATIC_DRAW);
+ gl.bindVertexArray(null);data=[];idx=[];return o
+}
+function instanceMesh(o,dimensions,capacity){
+ const stride=dimensions.reduce((a,b)=>a+b,0);
+ o.stream=gl.createBuffer();o.stride=stride;o.values=new Float32Array(stride*capacity);
+ gl.bindVertexArray(o.vao);gl.bindBuffer(gl.ARRAY_BUFFER,o.stream);
+ gl.bufferData(gl.ARRAY_BUFFER,o.values.byteLength,gl.DYNAMIC_DRAW);
+ let offset=0;
+ dimensions.forEach((n,j)=>{
+  const attr=5+j;
+  gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,n,gl.FLOAT,false,stride*4,offset);
+  gl.vertexAttribDivisor(attr,1);offset+=4*n
+ });
+ gl.bindVertexArray(null);
+ return o
+}
+function uploadInstances(o,count){
+ o.instances=count;
+ gl.bindBuffer(gl.ARRAY_BUFFER,o.stream);
+ gl.bufferSubData(gl.ARRAY_BUFFER,0,o.values,0,o.stride*count)
 }
 function draw(o,m=I,wire=false){
  if(o.groundRouteMesh)o=o.groundRouteMesh(stage);
  num('neck',o===rider?.164+.096*cos(clock*.69):0);mat('model',m);gl.bindVertexArray(o.vao);
- if(wire&&!o.edge){
-  const si=new Uint32Array(o.count),edges=new Uint32Array(2*o.count);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.ib);gl.getBufferSubData(gl.ELEMENT_ARRAY_BUFFER,0,si);
+ if(wire&&!o.eb){
+  const Index=o.indexType===gl.UNSIGNED_SHORT?Uint16Array:Uint32Array;
+  const si=new Index(o.count),edges=new Index(2*o.count);
+  gl.getBufferSubData(gl.ELEMENT_ARRAY_BUFFER,0,si);
   for(let i=0,j=0;i<si.length;i+=3){let a=si[i],b=si[i+1],c=si[i+2];edges[j++]=a;edges[j++]=b;edges[j++]=b;edges[j++]=c;edges[j++]=c;edges[j++]=a}
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.eb);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,edges,gl.STATIC_DRAW);o.edge=true
- }
- gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,wire?o.eb:o.ib);gl.drawElements(wire?gl.LINES:gl.TRIANGLES,o.count*(wire?2:1),gl.UNSIGNED_INT,0)
+  o.eb=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.eb);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,edges,gl.STATIC_DRAW)
+ }else if(wire)gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.eb);
+ // The element index binding is part of the VAO, so regular draws need no rebinding.
+ const mode=wire?gl.LINES:gl.TRIANGLES,count=o.count*(wire?2:1);
+ if(o.stream)gl.drawElementsInstanced(mode,count,o.indexType,0,o.instances);
+ else gl.drawElements(mode,count,o.indexType,0);
+ if(wire)gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.ib)
 }
 function grid(a,b,fn){
  let q=data.length/12;
@@ -386,11 +440,25 @@ function ball(p,r,c,k=0,a=20,b=14,wind=0){
 }
 function frame(axis,ref){let e=unit(axis),a=unit(cross(e,ref||(abs(e[1])<.89?Y:Z)));return [a,cross(e,a)]}
 function cyl(p,q,r,c,k=0,m=12,r2=r,caps=true){
- let e=sub(q,p),d=unit(e),[a,b]=frame(e),t=(r-r2)/len(e);
- grid(m,caps?5:1,(u,v,i,j)=>{
- const h=caps?j:2+j,n=add(mul(a,cos(u*T)),mul(b,sin(u*T)));
- vertex(add(h<3?p:q,mul(n,h==0||h==5?0:h<3?r:r2)),h<2?mul(d,-1):h>3?d:unit(add(n,mul(d,t))),c,k)
- })
+ const e=sub(q,p),d=unit(e),[a,b]=frame(e),t=(r-r2)/len(e);
+ // Split the cap normals without stitching their coincident rim positions.
+ // A closed cylinder needs four triangles per segment.
+ const start=data.length/12,cap=start+2*m;
+ for(let i=0;i<m;i++){
+  const u=i/m*T,n=add(mul(a,cos(u)),mul(b,sin(u))),normal=unit(add(n,mul(d,t)));
+  vertex(add(p,mul(n,r)),normal,c,k);vertex(add(q,mul(n,r2)),normal,c,k);
+  const j=start+i*2,z=start+((i+1)%m)*2;
+  idx.push(j,z,j+1,z,z+1,j+1)
+ }
+ if(!caps)return;
+ const back=mul(d,-1);
+ vertex(p,back,c,k);vertex(q,d,c,k);
+ for(let i=0;i<m;i++){
+  const u=i/m*T,n=add(mul(a,cos(u)),mul(b,sin(u)));
+  vertex(add(p,mul(n,r)),back,c,k);vertex(add(q,mul(n,r2)),d,c,k);
+  const j=cap+2+i*2,z=cap+2+((i+1)%m)*2;
+  idx.push(cap,z,j,j+1,z+1,cap+1)
+ }
 }
 function ring(p,R,r,c,k=0,m=64,n=9,width=1,lo=0,hi=T){
  grid(m,n,(u,v)=>{
@@ -402,13 +470,17 @@ function curve(path,t){
  let x=clamp(t)*(path.length-1),i=min(path.length-2,floor(x)),a=path[max(0,i-1)],b=path[i],c=path[i+1],d=path[min(path.length-1,i+2)],f=x-i;
  return a.map((v,j)=>b[j]+.5*f*(c[j]-v+f*(2*v-5*b[j]+4*c[j]-d[j]+f*(3*(b[j]-c[j])+d[j]-v))))
 }
-function hose(path,r,c,k=0,n=10,s=20,ref){
+function tubeFrames(path,r,s,ref){
  let a,rows=[];
  for(let i=0;i<=s;i++){
  let t=i/s,p=curve(path,t),d=unit(sub(curve(path,t+.0002),curve(path,t-.0002)));
  a=i?unit(sub(a,mul(d,dot(a,d)))):frame(d,ref)[0];
  rows.push([p,a,cross(d,a),typeof r=='function'?r(t):r])
  }
+ return rows
+}
+function hose(path,r,c,k=0,n=10,s=20,ref){
+ const rows=tubeFrames(path,r,s,ref);
  grid(n,s,(u,v,i,j)=>{
  let [p,a,b,h]=rows[j],l=u*T,N=add(mul(a,cos(l)),mul(b,sin(l)));
  let prev=rows[max(0,j-1)],next=rows[min(s,j+1)],tangent=sub(add(next[0],mul(add(mul(next[1],cos(l)),mul(next[2],sin(l))),next[3])),add(prev[0],mul(add(mul(prev[1],cos(l)),mul(prev[2],sin(l))),prev[3])));
@@ -514,12 +586,60 @@ function ik(start,end,a,b,bend){
  let axis=sub(end,start),l=len(axis),dir=unit(axis),along=(a*a-b*b+l*l)/(2*l),away=unit(sub(bend,mul(dir,dot(dir,bend))));
  return add(add(start,mul(dir,along)),mul(away,sqrt(max(0,a*a-along*along))))
 }
-function limb(p,k,q,isArm,s){
- const arm=isArm,rad=arm?[.012,.093,.105,.093,.089,.086,.074,.058,.048]:[.036,.137,.145,.12,.097,.092,.082,.066,.051],off=arm?.064:.079;
- let f=unit(sub(k,p)),g=unit(sub(q,k));
- let bend=clamp((1-dot(f,g))*.5),soft=arm?.012:.062*bend;
- let path=[add(p,mul(f,-off)),p,lerp(p,k,.31),lerp(p,k,.66),add(k,mul(sub(g,f),soft*.5)),lerp(k,q,.34),lerp(k,q,.6),lerp(k,q,.8),q];
- hose(path,t=>curve(rad.map(x=>[x]),t)[0],white,arm?21:22,32,40,arm?Y:X)
+// Split static UVs and indices from the moving limb stream. Keep the same
+// spline, transported frame and tessellation as the full IK mesh.
+const limbProfiles=[[.036,.137,.145,.12,.097,.092,.082,.066,.051],[.012,.093,.105,.093,.089,.086,.074,.058,.048]].map(a=>a.map(x=>[x]));
+const limbBank=new Map(),poseLimbs=[];
+function limb(p,k,q,arm){
+ const small=mobileGPU&&state!=='home',steps=small?24:40;
+ const off=arm?.064:.079,f=unit(sub(k,p)),g=unit(sub(q,k));
+ const soft=arm?.012:.062*clamp((1-dot(f,g))*.5);
+ const path=[add(p,mul(f,-off)),p,lerp(p,k,.31),lerp(p,k,.66),add(k,mul(sub(g,f),soft*.5)),lerp(k,q,.34),lerp(k,q,.6),lerp(k,q,.8),q];
+ const rings=tubeFrames(path,t=>curve(limbProfiles[+arm],t)[0],steps,arm?Y:X);
+ poseLimbs.push({arm,rings})
+}
+function buildLimbMesh(n,steps){
+ const mesh=batch(()=>{
+  for(const {arm} of poseLimbs)grid(n,steps,(u,v)=>vertex(O,Y,white,arm?21:22,v,u*T))
+ });
+ mesh.circle=Array.from({length:n+1},(_,i)=>[cos(i/n*T),sin(i/n*T)]);
+ mesh.values=new Float32Array((n+1)*(steps+1)*poseLimbs.length*6);
+ mesh.motion=gl.createBuffer();
+ gl.bindVertexArray(mesh.vao);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.motion);
+ gl.bufferData(gl.ARRAY_BUFFER,mesh.values.byteLength,gl.DYNAMIC_DRAW);
+ gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);
+ gl.bindVertexArray(null);return mesh
+}
+function updateLimbMesh(parts){
+ if(!poseLimbs.length)return;
+ const steps=poseLimbs[0].rings.length-1,n=steps===24?16:32;
+ const key=steps+poseLimbs.map(l=>l.arm?'A':'L').join('');
+ if(!limbBank.has(key))limbBank.set(key,buildLimbMesh(n,steps));
+ const mesh=limbBank.get(key),out=mesh.values,line=(n+1)*6;
+ let at=0;
+ for(const {rings} of poseLimbs){
+  let base=at;
+  for(const [p,a,b,r] of rings)for(let i=0;i<=n;i++){
+   const [x,y]=mesh.circle[i];
+   out[at]=p[0]+(a[0]*x+b[0]*y)*r;
+   out[at+1]=p[1]+(a[1]*x+b[1]*y)*r;
+   out[at+2]=p[2]+(a[2]*x+b[2]*y)*r;
+   at+=6
+  }
+  for(let j=0;j<=steps;j++){
+   const [,a,b]=rings[j];
+   for(let i=0;i<=n;i++,base+=6){
+    const [x,y]=mesh.circle[i],prev=j?base-line:base,next=j<steps?base+line:base;
+    const ux=b[0]*x-a[0]*y,uy=b[1]*x-a[1]*y,uz=b[2]*x-a[2]*y;
+    const vx=out[next]-out[prev],vy=out[next+1]-out[prev+1],vz=out[next+2]-out[prev+2];
+    const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+    const scale=1/(sqrt(nx*nx+ny*ny+nz*nz)||1);
+    out[base+3]=nx*scale;out[base+4]=ny*scale;out[base+5]=nz*scale
+   }
+  }
+ }
+ gl.bindBuffer(gl.ARRAY_BUFFER,mesh.motion);gl.bufferSubData(gl.ARRAY_BUFFER,0,out);
+ parts.push([mesh,I])
 }
 // 46 × 16 fixed drivetrain. Both sprockets share the same roller pitch.
 const R=.312,rear=[-.56,R,0],front=[.565,R,0],pitch=.0127,ratio=46/16,big=pitch*46/T,little=pitch*16/T,chainZ=.089;
@@ -649,24 +769,35 @@ const steering=batch(()=>{
  cyl([.5,1.017,0],[.572,1.017,0],.037,black,2,24);
  cyl([.571,1.017,0],[.578,1.017,0],.031,chrome,15,24);
 });
+const chainSlope=atan2(-.028,bb[0]-rear[0]),chainCos=cos(chainSlope),chainSin=sin(chainSlope);
 function chainPoint(l){
- let a=atan2(-.028,bb[0]-rear[0]),q;
- if(l<run)q=[little*cos(theta)+l*sin(theta),little*sin(theta)-l*cos(theta),chainZ];
- else if((l-=run)<2*theta*big){let h=theta-l/big;q=[spacing+big*cos(h),big*sin(h),chainZ]}
- else if((l-=2*theta*big)<run)q=[spacing+big*cos(theta)-l*sin(theta),-big*sin(theta)-l*cos(theta),chainZ];
- else {let h=-theta-(l-run)/little;q=[little*cos(h),little*sin(h),chainZ]}
- return add(rear,tf(rz(a),q))
+ let x,y;
+ if(l<run){x=little*cos(theta)+l*sin(theta);y=little*sin(theta)-l*cos(theta)}
+ else if((l-=run)<2*theta*big){const h=theta-l/big;x=spacing+big*cos(h);y=big*sin(h)}
+ else if((l-=2*theta*big)<run){x=spacing+big*cos(theta)-l*sin(theta);y=-big*sin(theta)-l*cos(theta)}
+ else {const h=-theta-(l-run)/little;x=little*cos(h);y=little*sin(h)}
+ return [rear[0]+chainCos*x-chainSin*y,rear[1]+chainSin*x+chainCos*y]
 }
+function chainLink(roller){
+ return instanceMesh(batch(()=>{
+  for(const s of sides){
+   const z=s*.0025;
+   face([0,-.0035,z],[0,.0035,z],[1,.0035,z],[1,-.0035,z],steel,26)
+  }
+  if(roller)cyl([0,0,-.005],[0,0,.005],.00325,0x525a63,27,6)
+ }),[4],104)
+}
+const fullChain=chainLink(true),lightChain=mobileGPU?chainLink(false):fullChain;
+let activeChain=null;
 function chain(angle){
- let y=(angle*big)%(pitch*2),p=chainPoint(y);
+ const mesh=activeChain=state==='home'?fullChain:lightChain;
+ const y=(angle*big)%(pitch*2),out=mesh.values;
+ let p=chainPoint(y);
  for(let i=0;i<104;i++){
- let q=chainPoint((y+(i+1)*pitch)%total);
- for(let s of sides){
- let a=add(p,[0,0,s*(i%2?.0035:.0025)]),b=add(q,[0,0,s*(i%2?.0035:.0025)]);
- let n=mul(unit(cross(sub(q,p),Z)),.0035);face(add(a,n),sub(a,n),sub(b,n),add(b,n),i%2?chrome:steel,1)
+  const q=chainPoint((y+(i+1)*pitch)%total),j=i*4;
+  out[j]=p[0];out[j+1]=p[1];out[j+2]=q[0];out[j+3]=q[1];p=q
  }
- cyl(add(p,[0,0,-.005]),add(p,[0,0,.005]),.00325,0x525a63,1,6);p=q
- }
+ uploadInstances(mesh,104)
 }
 // The circuit is closed, including the two verges and the coast below the road.
 const radius=93,place=(a,z=0)=>M(ry(-a),tr(0,0,z-radius)),locate=(a,z,y)=>[(radius-z)*sin(a),y,(z-radius)*cos(a)];
@@ -830,7 +961,7 @@ const lighting=[
  [[-.48,.27,-.9],[.36,.28,.68],[1.,.64,.433],[.54,.415,.514],[1.05,.597,.265],0.2],
  [[.42,.7,-.7],[.015,.033,.16],[.146,.259,.464],[.197,.25,.395],[.282,.378,.584],1]
 ];
-let spin=false,wire=false,auto=true,running=true,cam=0,form=0,day=0,clock=0,v=22/3.6,travel=0,lane=1.32,pathAngle=0,yaw=0,lean=0,steer=0,frontTurn=0,accel=0,target=22,angle=.799,elev=.119,zoom=1,keys={},dynMesh;
+let spin=false,wire=false,auto=true,running=true,cam=0,form=0,day=0,clock=0,v=22/3.6,travel=0,lane=1.32,pathAngle=0,yaw=0,lean=0,steer=0,frontTurn=0,accel=0,target=22,angle=.799,elev=.119,zoom=1,keys={};
 let tColor=lighting[0].map(a=>Array.isArray(a)?a.slice():a);
 const seabird=batch(()=>{
  ball([0,0,0],[.194,.065,.068],cream,0,10,7);
@@ -841,10 +972,14 @@ const seabird=batch(()=>{
 const feather=batch(()=>{
  surf(13,9,(u,v)=>[.016+.093*sin(v*4.)-.128*v+.206*(u-.5)*sqrt(1.-v),.145*sin(P*v)+.016*sin(u*P),.676*v],(u,v)=>v<.78?white:graf)
 });
-function flock(){
+function flock(vp,padding){
+ // Bound both wing tips with one conservative sphere per bird.
  for(let i=0;i<12;i++){
   let a=i*2.39996+clock*(.022+.002*(i%4)),b=place(a,-18-7*sin(i*53+clock*.21));
   let r=M(b,tr(0,4.6+2.37*sin(clock*.62+i)+i%5,0),rx(.18*sin(clock*.81+i))),l=.19+.29*cos(i+clock*4.8);
+  const x=r[12],y=r[13],z=r[14],w=vp[3]*x+vp[7]*y+vp[11]*z+vp[15];
+  if(w< -1.2||abs(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])>w+padding||
+    abs(vp[1]*x+vp[5]*y+vp[9]*z+vp[13])>w+padding)continue;
   draw(seabird,r);for(let s of sides)draw(feather,M(r,rx(-s*l),scale(1,1,s)))
  }
 }
@@ -855,7 +990,8 @@ function render(){
  const root=M(tr(-.211-.105*duck,.759-.025*rebound+.003*sin(cycle*2)*level,.005*sin(cycle)*level),rx(.014*sin(cycle)*level-.18*lean),rz(-.066-.925*duck-.078*speedFx-.062*rebound+.011*clamp(accel,-6,3)+.009*cos(2*cycle)*level+.009*sin(clock*2)),ry(.035*sin(.89*clock)+.24*steer));
  const parts=[[chassis,I],[steering,fork],[wheel,M(tr(...rear),rz(-turn))],[wheel,M(fork,tr(...front),rz(-frontTurn))],[cog,M(tr(...rear),rz(-turn))],[crank,M(tr(...bb),rz(-cycle))]];
  pilotBody(parts,root);
- dynMesh=batch(()=>{
+ poseLimbs.length=0;activeChain=null;
+ (()=>{
   chain(cycle);
   for(let j=0;j<2;j++){
    let s=sides[j],p=add(bb,[cr*cos(cycle)*s,-cr*sin(cycle)*s,.208*s]),f=M(tr(...p),rz(.098*s*cos(cycle+.4)-.045),tr(-.049,.012,0));
@@ -867,8 +1003,9 @@ function render(){
    let shoulder=tf(root,[.052-.17*s*steer,.622,s*.231]),wrist=tf(palm,[-.048,.038,0]),elbow=ik(shoulder,wrist,.295,.284,[.03-duck*.6,-1,(.84+duck)*s]);
    pilotLimb(parts,s,'arm',shoulder,elbow,wrist,tf(palm,[.074,.032,0]),palm,hands[j])
   }
- },dynMesh);
- parts.push([dynMesh,I]);
+ })();
+ if(activeChain)parts.push([activeChain,tr(0,0,chainZ)]);
+ updateLimbMesh(parts);
  let aspect=canvas.width/canvas.height,F=3.28,an=angle,el=elev,d=4.66*zoom,focus=[.015,.904,0];
  if(aspect<1.06){d*=max(1,.649/aspect);focus[1]-=.156}
  if(innerHeight<=710&&aspect>1.06){d*=1.08;focus[1]-=.049}
@@ -890,6 +1027,15 @@ function render(){
  let pivot=tf(base,[0,phone?(innerHeight<660?.037:.23):.93,0]),side=tf(base,[sin(an),0,-cos(an)],0);
  targetPos=add(pivot,mul(side,shift));eye=add(targetPos,tf(base,mul([cos(an),.13,sin(an)],phone?6.7:4.48),0));
  F=phone?min(3.15,aspect*(innerHeight<660?5.16:5.75)):3.28
+ // On a phone, a full orbit can otherwise put the lens inside a tree
+ // or below the road. Dolly in on the far verge and preserve framing.
+ const across=tf(base,Z,0),focusZ=lane+dot(sub(targetPos,tf(base,O)),across);
+ const orbitZ=dot(sub(eye,targetPos),across);
+ if(orbitZ<0&&focusZ+orbitZ< -2.92){
+  const factor=clamp((focusZ+2.92)/-orbitZ,.4,1);
+  eye=lerp(targetPos,eye,factor);F*=factor
+ }
+ eye[1]=max(.18,eye[1]);
  }else{
  let road=place(a,lane*(.48+.22*speedFx));
  eye=tf(road,[-5.6,3.26+height*.14,0]);targetPos=tf(road,[4.9,.66,.33]);F=min(2.37,aspect*1.48);
@@ -924,7 +1070,7 @@ function render(){
  common(skyProg);gl.bindVertexArray(null);vec('look',look);vec('right',mul(right,aspect/F));vec('up',mul(up,1/F));gl.drawArrays(gl.TRIANGLES,0,3);
  common(main);num("sprint",speedFx+1.5*rush);mat('lv',lv);mat('vp',vp);mat('local',view(tf(base,O),tf(base,[0,0,-1],0))[0]);
  vec('suit',rgb(palettes[form][1]));vec('side',rgb(palettes[form][2]));vec('trim',rgb(palettes[form][3]));num('form',form);num('lines',0);
- draw(distanceScene);nearby(false);flock();course(false);num('lines',+wire);
+ draw(distanceScene);nearby(false);flock(vp,1.2*(1+F/min(1,aspect)));course(false);num('lines',+wire);
  for(let [obj,m] of parts)if(cam!==4||obj!==rider)draw(obj,mm(bike,m),wire)
 }
 function slightPitch(){return -1.10+sin(clock*1.8)*.03}
@@ -991,7 +1137,10 @@ const medMesh=badge(0xff424a,()=>{
 const shieldMesh=batch(()=>{
  for(let i=0;i<8;i++)under(M(tr(0,.59,0),rx(P/2)),()=>ring(O,.813,.017,0x35edff,15,15,5,1,i*P/4,i*P/4+.59));
 });
-const particles=[0xffae2c,0x66ffff,0x138cfc,0xffe861,0x52ff9a,0xca70ff,0xff345f].map(c=>batch(()=>box(O,[.052,.14,.057],c,15)));
+const sparkColors=[0xffae2c,0x66ffff,0x138cfc,0xffe861,0x52ff9a,0xca70ff,0xff345f].map(rgb);
+// Standalone lamps on airborne traffic also use the spark palette.
+const particles=sparkColors.map(c=>batch(()=>box(O,[.052,.14,.057],c,15)));
+const sparkMesh=instanceMesh(batch(()=>box(O,[.052,.14,.057],white,28)),[4,4,4,3],256);
 let bits=[];
 function burst(c,n,h=1){
  for(let i=0;i<n;i++){
@@ -1001,10 +1150,20 @@ function burst(c,n,h=1){
 }
 function effects(){
  if(shield)draw(shieldMesh,M(place(pathAngle,lane),tr(0,height+.074*sin(clock*5),0),ry(clock*2)));
- for(let b of bits){
-  let t=clock-b.t,s=max(.01,1-1.75*t);
-  draw(particles[b.c],M(b.base,tr(b.dx*t,b.h+b.dy*t-8*t*t,b.dz*t),rx(t*10+b.i),rz(t*8+b.i),scale(s,s,s)))
+ if(!bits.length)return;
+ const out=sparkMesh.values;
+ let count=0;
+ for(const b of bits){
+  const t=clock-b.t,s=max(.01,1-1.75*t);
+  const m=M(b.base,tr(b.dx*t,b.h+b.dy*t-8*t*t,b.dz*t),rx(t*10+b.i),rz(t*8+b.i),scale(s,s,s));
+  const j=count*sparkMesh.stride;
+  for(let r=0;r<3;r++){
+   out[j+r*4]=m[r];out[j+r*4+1]=m[r+4];out[j+r*4+2]=m[r+8];out[j+r*4+3]=m[r+12]
+  }
+  out.set(sparkColors[b.c],j+12);
+  if(++count===out.length/sparkMesh.stride){uploadInstances(sparkMesh,count);draw(sparkMesh);count=0}
  }
+ if(count){uploadInstances(sparkMesh,count);draw(sparkMesh)}
 }
 const barrier=groundStagePiece('wall');
 const hurdle=groundStagePiece('jump');

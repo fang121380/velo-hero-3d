@@ -5,7 +5,7 @@ const {chromium}=require('playwright-core');
  const p=await b.newPage({viewport:{width:390,height:844}});
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
- await p.goto(require('url').pathToFileURL(process.cwd()+'/releases/game.html').href);
+ await p.goto(require('url').pathToFileURL(process.cwd()+'/releases/game.html').href+'?lab=1');
  const result=await p.evaluate(()=>{
   const check=(v,m)=>{if(!v)throw Error(m)};
   const resetJump=()=>{

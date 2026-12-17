@@ -14,43 +14,59 @@
  // Keep medals/unlocks/saves, but always enter the online menu with its warm map.
  stage=0;menu();
  const loading=document.createElement('section');loading.id='stageDownload';loading.hidden=true;
- loading.innerHTML='<style>#stageDownload{position:fixed;z-index:190;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(290px,90vw);box-sizing:border-box;padding:9px 13px;background:#09213aef;color:white;text-align:center;border:1px solid #ffffff4d;border-radius:12px;font:14px system-ui;line-height:1.5}#stageDownload[hidden]{display:none}#stageDownload progress{width:100%;margin:0}#stageDownload button{margin:4px 3px 0;padding:4px 10px;font:inherit;border:0;border-radius:6px;background:#ffda61;color:#102033}</style><div role="status" aria-live="polite"></div><progress max="1"></progress><button type="button" hidden>重试</button><button type="button">返回</button>';
+ loading.innerHTML=`<style>
+ #stageDownload{position:fixed;z-index:190;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);width:min(345px,92vw);box-sizing:border-box;padding:11px 15px;background:#092943f5;color:#f6fbfd;text-align:center;border:1px solid #9fd9df69;border-radius:16px;box-shadow:0 5px 22px #09294355;font:600 14px/1.5 system-ui}
+ #stageDownload[hidden]{display:none}
+ #stageDownload progress{width:100%;margin:5px 0 0;accent-color:#ffd052}
+ #stageDownload button{margin:6px 3px 0;padding:6px 18px;min-height:40px;font:inherit;border:0;border-radius:10px;background:#ffda61;color:#102033}
+ #stageDownload button:last-child{color:#e6fcff;background:#23516b}
+ #pages button .mapCache{position:static;display:block;padding:0;background:none;font:500 11px/1.4 system-ui;color:inherit;opacity:.9}
+ </style><div role="status" aria-live="polite"></div><progress aria-label="地图下载进度" max="1"></progress><button type="button" hidden>重试</button><button type="button">返回</button>`;
  document.body.append(loading);
  const [message,bar,retry,close]=loading.querySelectorAll('div,progress,button');
  function cancel(){
   selection++;loading.hidden=true;assets.cancelSelected();
  }
  close.onclick=()=>{pilotLabBridge=0;cancel()};
+ $('#back').addEventListener('click',cancel);
  async function select(index,play){
   if(index>journey.open||graphicsLost||!['home','win','fail'].includes(state))return;
   const ticket=++selection,from=state;
+  const stale=()=>{
+   if(ticket!==selection)return true;
+   if(state===from&&!graphicsLost)return false;
+   cancel();return true
+  };
   if(index===selected&&currentBlob){
-   loading.hidden=true;stage=index;if(play)start();else menu();return
+   cancel();stage=index;if(play)start();else menu();return
   }
   loading.hidden=false;bar.hidden=false;bar.value=0;
   retry.hidden=true;message.textContent='正在准备 · '+levels[index];
   retry.onclick=()=>select(index,play);
   try{
    const body=await assets.selectMap(index,(got,total)=>{
-    if(ticket!==selection)return;
+    if(stale())return;
     bar.value=total?got/total:0;message.textContent='下载 '+levels[index]+' · '+Math.floor(100*bar.value)+'%';
    });
-   if(ticket!==selection||state!==from||graphicsLost)return;
+   if(stale())return;
    installMap(index,body);stage=index;loading.hidden=true;
    if(play)start();else menu()
   }catch(error){
-   if(ticket!==selection||error?.name==='AbortError')return;
+   if(stale())return;
    bar.hidden=true;retry.hidden=false;
-   message.textContent='暂时无法加载 '+levels[index]+'，当前地图仍可玩'
+   message.textContent=levels[index]+(error?.message==='下载超时'?'下载超时':'暂时无法加载')+'，当前地图仍可玩'
   }
  }
  openBook=function(map){
+  if(!loading.hidden)cancel();
   showBook(map);
   if(!map)return;
   for(const [i,b] of [...$('#pages').querySelectorAll('button')].entries()){
    if(b.disabled)continue;
    assets.mapStatus(i).then(ok=>{
-    if(b.isConnected)b.textContent+=ok?' · 已缓存':' · 未下载'
+    if(!b.isConnected)return;
+    const label=document.createElement('small');label.className='mapCache';
+    label.textContent=ok?'已缓存':'未下载';b.append(label)
    }).catch(()=>{});
    b.onclick=()=>{$('#atlas').close();void select(i,false)}
   }
@@ -64,7 +80,7 @@
  };
  $('#start').onclick=$('#again').onclick=start;
  $('#next').onclick=function(e){
-  if(!graphicsLost&&state==='win'&&stage<4&&!pilotLabBridge){void select(stage+1,true);return}
+  if(!graphicsLost&&state==='win'&&stage<4&&!pilotLabBridge&&(typeof expedition==='undefined'||!expedition.active)){void select(stage+1,true);return}
   return advance.call(this,e)
  };
  const audioWait=new Map();

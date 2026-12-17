@@ -56,7 +56,15 @@ function checkAirHazard(h){
  if(h.checked)return;
  const d=h.x-travel;
  if(d>1.08){
-  if(!h.warned&&to===h.k&&d<max(16,roadSpeed()*1.25)){sfx('warnUp');h.warned=true}
+  if(to===h.k&&!inv&&!glory&&!phase){
+   const speed=max(1,roadSpeed());
+   if(!h.warned&&d<max(16,speed*1.25)){sfx('warnUp');h.warned=true}
+   if(!notice&&d<speed*.78){
+    // In free flight, a second swipe outwards from an edge ends flight.
+    notice=h.k<0?'空中无人机 · 右移 →':h.k>0?'空中无人机 · ← 左移':'空中无人机 · 换道';
+    cueClass='laneCue'
+   }
+  }
   return
  }
  h.checked=true;

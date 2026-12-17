@@ -131,7 +131,7 @@ function motionOverlay(){
  if(shock)drawImpact(w,h);
  let intensity=clamp(speedFx*.83+rush*.78+drive()*.22)*smoothUnit((elapsed-1.25)/.95),rain=zone===5,snow=zone===6;
  paint.lineCap='round';
- if(intensity>.023){
+ if(!quietMotion&&intensity>.023){
   paint.strokeStyle='rgba(204,248,255,'+(.34*intensity)+')';paint.lineWidth=1.6;
   paint.beginPath();
   for(let i=0;i<76;i++){

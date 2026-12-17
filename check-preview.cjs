@@ -12,7 +12,7 @@ const file=require('node:path').resolve('releases/game.html');
   assert(await p.evaluate("!localPlay&&slot==='coast'&&journey.open===0&&journey.owned.length===1"));
   await p.evaluate('start();changeForm(1)');
   assert(await p.evaluate('form===0'));
-  await p.goto('http://localhost/game');
+  await p.goto('http://localhost/game?lab=1');
   assert(await p.evaluate("localPlay&&stage===0&&journey.open===4&&journey.owned.length===5"));
   for(let map of [true,false]){
    await p.evaluate('openBook('+map+')');

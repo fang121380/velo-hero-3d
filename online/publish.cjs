@@ -1,47 +1,121 @@
-// Run from the repository root. Never log tickets, account credentials or claim URLs.
-const fs=require('node:fs'),{execFileSync}=require('node:child_process'),path=require('node:path');
-const os=require('node:os'),assert=require('node:assert/strict'),{verifyRelease:verify,sha}=require('./validate-release.cjs');
+// Execute from the repository root. Keep credentials out of subprocess arguments and logs.
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
+const {execFileSync}=require('node:child_process'),{verifyRelease,sha}=require('./validate-release.cjs');
 const url='https://gicp.fun/s/vyn2vd/',resource='1797228634001214079';
-const dir=fs.mkdtempSync(path.join(os.tmpdir(),'velo-publish-'));
 const env={...process.env};delete env.HSK_FILE_KEY;
-const read=f=>fs.readFileSync(path.join('web-dist',f));
-const m=JSON.parse(read('version.json'));
 const key=process.env.HSK_FILE_KEY;
+const read=f=>fs.readFileSync(path.join('web-dist',f));
+const manifest=JSON.parse(read('version.json'));
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'velo-publish-'));
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+
 function upload(file){
- const args=['exec','--yes','--package=@aweray/hsk-cli@0.11.25','--','hsk-cli','file-hosting','update',file,'--resource-id',resource,'--yes','--json'];
+ const cli=process.env.VELO_HSK_CLI;
+ const args=['file-hosting','update',file,'--resource-id',resource,'--yes','--format','json'];
  if(key)args.push('--api-key-stdin');
- let out;
- try{out=execFileSync('npm',args,{env,input:key?key+'\n':'',stdio:['pipe','pipe','pipe'],timeout:300000})}
- catch(e){let code;try{code=JSON.parse(e.stdout).code}catch{}throw Error('Hosting update failed: '+(code||'check login and upload limits'))}
- assert(JSON.parse(out).success,'Hosting rejected update')
+ const prefix=cli?[]:['exec','--yes','--package=@aweray/hsk-cli@0.11.25','--','hsk-cli'];
+ try{
+  const out=execFileSync(cli||'npm',[...prefix,...args],{env,input:key?key+'\n':'',stdio:['pipe','pipe','pipe'],timeout:300000});
+  if(!JSON.parse(out).success)throw Error();
+ }catch(e){
+  let code='';try{code=JSON.parse(e.stdout).code}catch{}
+  throw Error('Hosting update failed'+(/^[A-Z0-9_]+$/.test(code)?' ('+code+')':''))
+ }
 }
-function fetchFile(file){
- return execFileSync('curl',['-fsSL','--retry','5','--retry-delay','3','--connect-timeout','30','--max-time','300',url+file+'?release='+Date.now()],{env,maxBuffer:110000000})
+async function fetchFile(file,check=()=>true,attempts=4){
+ const resource=new URL(file,url);
+ for(let i=0;i<attempts;i++){
+  resource.searchParams.set('release',Date.now()+'-'+i);
+  try{
+   const res=await fetch(resource,{signal:AbortSignal.timeout(28000),headers:{'cache-control':'no-cache'}});
+   if(!res.ok)throw Error('HTTP '+res.status);
+   const data=Buffer.from(await res.arrayBuffer());
+   if(check(data))return data;
+   console.warn('Unexpected response for',file||'entry','on attempt',i+1,'bytes',data.length);
+  }catch(e){
+   console.warn('Read failed for',file||'entry','on attempt',i+1,e.name);
+  }
+  if(i+1<attempts)await wait(1800*(i+1));
+ }
+ throw Error('Unable to verify '+(file||'production entry'));
 }
-function pack(folder,name){
+function pack(folder,name,files){
  const archive=path.join(dir,name+'.zip');
- execFileSync('zip',['-q',archive,'index.html','sw.js','version.json',...JSON.parse(fs.readFileSync(path.join(folder,'version.json'))).files.map(x=>x.file)],{cwd:folder,env});
+ execFileSync('zip',['-q',archive,...files],{cwd:folder,env});
  return archive
 }
-try{
- verify(m,read);assert.equal(sha(read('index.html')),m.entry);
- const file=pack('web-dist','game');
- const old=fetchFile(''),prev=path.join(dir,'prev');
- fs.mkdirSync(prev);fs.writeFileSync(path.join(prev,'index.html'),old);
- let backup=path.join(prev,'index.html');
- if(old.includes('id="velo-loader"')){
-  const save=name=>{const b=fetchFile(name);fs.writeFileSync(path.join(prev,name),b);return b};
-  const prior=JSON.parse(save('version.json'));assert.equal(sha(old),prior.entry);
-  save('sw.js');verify(prior,save);backup=pack(prev,'previous')
- }else assert.equal(sha(old),'f94eebc55e58cba653694c89aabfc3e9479cd1eb22d4ea1cb1d78cfa52c94b03','Unexpected live site. Check before replacing.');
- upload(file);
- try{
-  let verified=false;
-  for(let i=0;i<5;i++){
-   if(sha(fetchFile(''))===m.entry&&sha(fetchFile('version.json'))===sha(read('version.json'))){verified=true;break}
-   execFileSync('sleep',['5'])
+async function mirror(m,folder,entry,expected=null){
+ const files=m.files.slice();
+ const copy=(name,data)=>{if(folder)fs.writeFileSync(path.join(folder,name),data)};
+ copy('index.html',entry);
+ const worker=await fetchFile('sw.js',b=>expected?sha(b)===sha(expected('sw.js')):/serviceWorker|self\.addEventListener/.test(b.toString()));
+ copy('sw.js',worker);
+ // Recheck successful HTTP responses by digest as a CDN error page can also return 200.
+ const hashes=new Map();
+ async function download(){
+  while(files.length){
+   const f=files.shift();
+   assert(/^[a-f0-9]{64}\.txt$/.test(f.file));
+   const data=await fetchFile(f.file,b=>b.length===f.size&&sha(b)+'.txt'===f.file);
+   hashes.set(f.file,data);copy(f.file,data)
   }
-  assert(verified,'Live manifest mismatch');verify(m,fetchFile);
-  console.log('Verified',url,m.version)
- }catch(e){upload(backup);assert.equal(sha(fetchFile('')),sha(old));throw Error('Restored previous site. '+e.message)}
-}finally{fs.rmSync(dir,{recursive:true,force:true})}
+ }
+ const result=await Promise.allSettled(Array.from({length:3},download));
+ for(const outcome of result)if(outcome.status==='rejected')throw outcome.reason;
+ verifyRelease(m,name=>hashes.get(name))
+}
+
+(async()=>{
+ try{
+  verifyRelease(manifest,read);
+  const entry=read('index.html');
+  assert.equal(sha(entry),manifest.entry);
+  const files=['index.html','sw.js','version.json',...manifest.files.map(x=>x.file)];
+  const next=pack('web-dist','game',files);
+  const priorDir=path.join(dir,'prior');
+  fs.mkdirSync(priorDir);
+  const oldEntry=await fetchFile('');
+  let priorArchive;
+  let priorManifest;
+  if(oldEntry.includes('id="velo-loader"')){
+   priorManifest=await fetchFile('version.json',b=>{
+    try{return JSON.parse(b).entry===sha(oldEntry)}catch{return false}
+   });
+   const m=JSON.parse(priorManifest);
+   const local=process.env.VELO_PRIOR_WEB;
+   if(local){
+    const from=name=>fs.readFileSync(path.join(local,name));
+    assert.deepEqual(from('index.html'),oldEntry);
+    assert.deepEqual(from('version.json'),priorManifest);
+    verifyRelease(m,from);
+    const worker=await fetchFile('sw.js',b=>sha(b)===sha(from('sw.js')));
+    assert.deepEqual(worker,from('sw.js'));
+    priorArchive=pack(local,'previous',['index.html','sw.js','version.json',...m.files.map(x=>x.file)]);
+   }else{
+    await mirror(m,priorDir,oldEntry);
+    fs.writeFileSync(path.join(priorDir,'version.json'),priorManifest);
+    priorArchive=pack(priorDir,'previous',['index.html','sw.js','version.json',...m.files.map(x=>x.file)]);
+   }
+   console.log('Verified rollback package for',m.version);
+  }else{
+   assert.equal(sha(oldEntry),'f94eebc55e58cba653694c89aabfc3e9479cd1eb22d4ea1cb1d78cfa52c94b03','Unexpected live entry');
+   priorArchive=path.join(priorDir,'index.html');
+   fs.writeFileSync(priorArchive,oldEntry);
+  }
+  // Detect a publish from another session while mirroring the production files.
+  await fetchFile(priorManifest?'version.json':'',b=>sha(b)===sha(priorManifest||oldEntry),1);
+  if(process.env.VELO_PUBLISH_PRECHECK==='1')return;
+  upload(next);
+  try{
+   await fetchFile('',b=>sha(b)===manifest.entry,6);
+   await fetchFile('version.json',b=>sha(b)===sha(read('version.json')),6);
+   await mirror(manifest,null,entry,read);
+   console.log('Verified',url,manifest.version)
+  }catch(e){
+   upload(priorArchive);
+   await fetchFile('',b=>sha(b)===sha(oldEntry),6);
+   if(priorManifest)await fetchFile('version.json',b=>sha(b)===sha(priorManifest),6);
+   throw Error('Restored previous site. '+e.message)
+  }
+ }finally{fs.rmSync(dir,{recursive:true,force:true})}
+})().catch(e=>{console.error(e.message);process.exitCode=1})

@@ -19,7 +19,7 @@ const {resolve}=require('node:path');
   p.on('pageerror',e=>errors.push(e.message));
   await p.goto('https://preview.invalid/game');
   assert(await p.evaluate("!localPlay && journey.open===0 && journey.owned.length===1"));
-  await p.goto('http://localhost/game');
+  await p.goto('http://localhost/game?lab=1');
   assert(await p.evaluate("localPlay && journey.open===4 && journey.owned.length===5"));
   await p.locator('#mapButton').focus();
   await p.keyboard.press('Space');
@@ -28,6 +28,8 @@ const {resolve}=require('node:path');
   await p.locator('#skill').focus();
   await p.keyboard.press('Space');
   assert(await p.evaluate("shield && cds[0]===24 && !jumping"),'Space on the focused skill button must activate it, not jump');
+  await p.goto('https://preview.invalid/game');
+  await p.evaluate(()=>{journey.owned=[0,1,2,3,4]});
   const results=await p.evaluate(()=>{
    muted=true;const out=[];
    for(let i=0;i<5;i++)for(let j=0;j<5;j++){

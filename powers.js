@@ -65,6 +65,7 @@ let lastForm=-1,lastProgress=-1;
 function powerHUD(){
  if(pilotInfo()){lastForm=lastProgress=-1;return pilotHUD()}
  show('#switcher',journey.owned.length>1);
+ if(lastForm<0){delete el('#skill').dataset.gravity;el('#skill').classList.remove('gravity-wait');el('#skill').removeAttribute('aria-description')}
  let [name,desc,total,color,icon]=abilities[form],wait=cds[form],lit=form===2&&lightMeter<100;
  show('#deck',state==='play');
  let skill=el('#skill'),toggle=el('#switcher'),flying=form===1&&glideUnavailable(),locked=wait>0||lit||flying||(form===0&&shield);

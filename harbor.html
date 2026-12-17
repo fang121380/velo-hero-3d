@@ -1,0 +1,65 @@
+<section id="menu" aria-label="奶鹕逃亡">
+ <nav id="homeTools">
+  <button type="button" id="passportBtn" aria-label="打开航海邮册"><span data-icon="book"></span>邮册<i></i></button>
+  <button type="button" id="guideBtn" aria-label="玩法与设置"><span data-icon="help"></span>玩法</button>
+ </nav>
+ <div class="lobby">
+  <header class="game-logo">
+   <h1 aria-label="奶鹕逃亡">
+    <svg viewBox="0 0 120 100" aria-hidden="true">
+     <g stroke="#0b2a45" stroke-width="5" stroke-linejoin="round">
+      <path fill="#ffffff" d="M12 41Q29 48 45 34L40 20 55 23Q81 2 92 28L85 41 75 72Q45 97 18 73L29 67Q13 62 12 41Z"/>
+      <path fill="#ff7242" d="M16 63Q42 70 69 53L79 66Q61 80 33 77L12 93 16 79 3 75Z"/>
+      <path fill="#ffcc37" d="M68 42Q97 26 116 49Q75 80 68 42Z"/>
+      <path fill="#ff8a35" stroke-width="3" d="M72 49Q82 52 112 49Q85 73 72 49Z"/>
+      <path d="M57 27L68 33" stroke-linecap="round"/>
+      <circle cx="69" cy="34" r="3.7" fill="#0b2a45"/>
+     </g>
+     <path fill="#18b9ca" d="M20 49Q37 53 50 40Q44 66 20 49"/>
+     <path d="M3 32H27M1 58H11" stroke="white" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+    <span>奶鹕<em>逃亡</em></span>
+   </h1>
+   <div class="edition"><i></i>潮汐远征 <b>5.0</b><i></i></div>
+  </header>
+  <div class="ticket">
+   <div class="modes" role="group" aria-label="选择玩法">
+    <button id="tourTab" aria-pressed="true"><span data-icon="route"></span>环岛挑战</button>
+    <button id="dailyTab" aria-pressed="false"><span data-icon="fish"></span>今日速递</button>
+   </div>
+   <div id="departure"><div><strong id="port"></strong><small id="lengthNote"></small></div><button id="mapButton" aria-label="选择地图"><span data-icon="map"></span>换图</button></div>
+   <p id="quest"></p>
+   <div id="record"></div>
+   <div class="row" id="stages"></div>
+   <div class="row" id="board"><button id="style" aria-label="形态馆"><i id="chip"></i><span></span><i data-icon="right"></i></button>
+    <button class="gold" id="start"><span>开始挑战</span><i data-icon="go"></i></button></div>
+  </div>
+  <button id="lessonBtn"><i data-icon="play"></i>拍浪练习 <span>约 20 秒</span></button>
+ </div>
+</section>
+<dialog id="logbook" class="paperDialog" aria-labelledby="logTitle">
+ <header><h2 id="logTitle">航海邮册</h2><button type="button" class="paperClose" aria-label="关闭邮册"><i data-icon="close"></i></button></header>
+ <div class="scrollPaper"><div id="stampRecord"></div>
+ <h3>信使羽色</h3><div id="feathers"></div>
+ <h3>收藏邮戳 <small id="stampCount"></small></h3><div id="stampPages"></div>
+ <p class="paperFoot">环岛或速递到达终点后盖章，拍浪练习不计。</p></div>
+</dialog>
+<dialog id="manual" class="paperDialog" aria-labelledby="manualTitle">
+ <header><h2 id="manualTitle">玩法与设置</h2><button type="button" class="paperClose" aria-label="关闭玩法"><i data-icon="close"></i></button></header>
+ <div class="scrollPaper">
+  <div class="keyStrip"><div><kbd>← →</kbd>左右换道</div><div><kbd>↑</kbd>上滑跳跃</div><div><kbd>↓</kbd>下滑俯身</div><div><kbd>E</kbd>发动技能</div></div>
+  <p>沿星线骑行，空中下滑可快速落地。电脑也可用 WASD，P 暂停，R 重来，M 切换声音。解锁形态后，按住右下角慢动作切换。</p>
+  <h3>回潮拍浪</h3>
+  <ol class="tideSteps">
+   <li><b>收星衔鱼</b>每 10 星衔一尾，最多 5 尾。完美跳跃、俯身或贴浪换道可多攒 5 星进度。</li>
+   <li><b>按箭头锁弯</b>平骑过线交鱼，每尾 150 分。想再赌一弯，过线时保持腾空，倍率升到两倍、四倍。</li>
+   <li><b>看金区下滑</b>腾空翻倍后按 ↓ 拍浪，补一尾并加 240 分。拍中金区改加 500 分，护鱼泡还能抵消一次丢鱼。</li>
+  </ol>
+  <p>满四倍或最后一个弯会交鱼，终点自动交清。碰撞或漏转会丢鱼，护鱼泡只保货物。</p>
+  <button id="learnNow" class="inkButton">去练习拍浪</button>
+  <h3>两种赛程</h3>
+  <p>环岛挑战可赢积分，解锁地图和形态。今日速递每天零点按北京时间换路线，同图可反复骑。速递中重撞只刹车，派送分只算交鱼和拍浪。两种赛程分开记录。</p>
+  <h3>当前车手</h3><div id="identity"></div>
+  <div id="options"></div>
+ </div>
+</dialog>

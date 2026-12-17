@@ -1,12 +1,151 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>奶鹕逃亡 · 环岛之旅</title>
-<style>body{margin:0;background:linear-gradient(160deg,#104566,#07162f);color:white;display:grid;place-items:center;min-height:100dvh;font:16px system-ui;text-align:center}h1{font-style:italic}em{color:#ffdc59}progress{accent-color:#ffc739;width:240px}button{border:0;border-radius:12px;padding:12px 24px;background:#ffda58}</style>
-<main><h1>奶鹕<em>逃亡</em></h1><progress max="1" value="0"></progress><p role="status">正在准备海岸小镇…</p><button hidden onclick="location.reload()">重试</button></main>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#76ceef">
+<title>奶鹕逃亡 · 海岸小镇</title>
+<style>
+ *{box-sizing:border-box}
+ body{margin:0;color:#fff9e7;background:linear-gradient(#5fc5f4,#a8ecfb 40%,#fff0bc 62%);font:600 16px/1.45 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+ main{min-height:100vh;min-height:100dvh;display:grid;align-content:center;justify-items:center;grid-template-columns:minmax(0,1fr);overflow:hidden;isolation:isolate;text-align:center;padding:max(16px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+ h1{margin:0 0 .22em;font-size:clamp(38px,min(16vw,10dvh),92px);line-height:1.25;letter-spacing:-.015em;white-space:nowrap;font-weight:1000;transform:skewX(-11deg) rotate(-4deg);paint-order:stroke fill;-webkit-text-stroke:.11em #10395a;text-shadow:.015em .085em #10395a,.04em .115em #267aa6;filter:drop-shadow(0 4px 0 #fff9)}
+ h1 em{color:#ffcb38;font-style:normal}
+ #sea{z-index:-1;width:min(125vw,86vh,755px);width:min(125vw,86dvh,755px);display:block;overflow:visible}
+ #load{width:min(348px,90%);margin:clamp(12px,3vh,30px) 0 0}
+ #load header,#scale{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+ p{margin:0;text-align:left;font-size:clamp(14px,3.8vw,17px);font-weight:750;text-shadow:0 1px 2px #0626425c}
+ output{font:900 italic 23px/1.1 system-ui;color:#ffdc66;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #0b3559}
+ progress{appearance:none;-webkit-appearance:none;display:block;width:100%;height:16px;border:none;border-radius:14px;background:#0c385e;padding:3px;margin:9px 0;box-shadow:0 1px 0 #87d3eb88;overflow:hidden}
+ progress::-webkit-progress-bar{background:transparent}
+ progress::-webkit-progress-value{border-radius:10px;background:linear-gradient(#ffe473 20%,#ffbe35 75%)}
+ progress::-moz-progress-bar{border-radius:10px;background:#ffcd49}
+ #scale{color:#d2f7ff;font-size:12px;font-variant-numeric:tabular-nums;font-weight:550}
+ #touch{display:none}
+ @media(pointer:coarse){#touch{display:inline}#keys{display:none}}
+ button{border:0;color:#10395a;background:#ffd258;font:800 15px system-ui;box-shadow:0 4px 0 #e7902d;border-radius:14px;margin-top:14px;padding:12px 30px;cursor:pointer}
+ button:active{transform:translateY(3px);box-shadow:0 1px 0 #e7902d}
+ .error header{justify-content:center!important}.error p{text-align:center}.error :is(output,progress,#scale){display:none!important}
+ #bike{animation:ride .85s ease-in-out infinite alternate}
+ .wheel{transform-box:fill-box;transform-origin:center;animation:spin 1.5s linear infinite}
+ .foam{animation:surf 2.5s ease-in-out infinite alternate}
+ @keyframes ride{to{transform:translateY(-3px)}}
+ @keyframes spin{to{transform:rotate(360deg)}}
+ @keyframes surf{to{transform:translateX(-17px)}}
+ @media(max-height:475px){main{padding-block:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom))}h1{font-size:clamp(31px,10dvh,46px);margin-bottom:0}#sea{width:min(113dvh,100vw)}#load{margin-top:2px}#load p{font-size:14px}output{font-size:19px}progress{margin:6px 0;height:13px}button{margin-top:6px;padding-block:8px}}
+ @media(max-height:340px){#sea{width:min(104dvh,100vw)}#scale{font-size:11px}}
+ @media(prefers-reduced-motion:reduce){#bike,.wheel,.foam{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>奶鹕<em>逃亡</em></h1>
+<svg id="sea" viewBox="0 0 540 290" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="water" x1="0" x2="0" y1="170" y2="505" gradientUnits="userSpaceOnUse">
+   <stop stop-color="#45dce3"/><stop offset=".26" stop-color="#158cbf"/><stop offset=".46" stop-color="#126791"/><stop offset="1" stop-color="#0b385e"/>
+  </linearGradient>
+  <path id="cloud" d="M0 24q3-10 22-9Q34-6 59 8c6-24 43-27 55-1q36-4 40 10 23 0 24 7Z"/>
+  <path id="gull" d="M-15-2Q-5-2 0 5Q3-4 14-7" fill="none" stroke-linecap="round" stroke-width="3.3"/>
+  <g id="tire" fill="none">
+   <circle r="42" stroke="#113a57" stroke-width="9"/><circle r="37" stroke="#98ecff" stroke-width="2"/>
+   <g class="wheel">
+    <path stroke="#e4fdff" stroke-width="1.6" d="M0-36V36M-36 0H36M-25-25L25 25M-25 25L25-25"/>
+    <path stroke="#ffce4d" stroke-width="3.2" d="M-42 0A42 42 0 0 1-21-36M42 0A42 42 0 0 1 21 36"/>
+   </g>
+   <circle r="6" fill="#ffe28e" stroke="#153956" stroke-width="4"/>
+  </g>
+  <path id="star" d="M0-13Q1-1 12 0Q1 1 0 13Q-1 1-12 0Q-1-1 0-13" fill="#fffde7"/>
+ </defs>
+ <circle cx="287" cy="111" r="120" fill="#fff4bf" opacity=".34"/>
+ <circle cx="287" cy="111" r="106" fill="#fff0b7"/>
+ <g fill="#fffef2" opacity=".9">
+  <use href="#cloud" transform="translate(-114 14) scale(1.3)"/>
+  <use href="#cloud" transform="translate(27 87) scale(.77)"/>
+  <use href="#cloud" transform="translate(407 51) scale(1.2)"/>
+  <use href="#cloud" transform="translate(675 -44) scale(1.6)"/>
+  <use href="#cloud" transform="translate(-440 -38) scale(1.5)"/>
+ </g>
+ <path fill="#96ced0" d="M-1400 149L-229 113l29 16 36-26 48 21 38-12 59 38 61-36 15 8 22-6 71 39 38-16 49 25 110-28 43 20 36-23 12 4 52-32 70 48 44-19 25 1 66-42 68 28 45-14 40 27 912 18v38h-2190Z"/>
+ <path fill="#5eb2be" d="M-1500 155L-117 132l51 16 15-4 22 7 20-12 60 14 56-13 45 26h184l62-21 55 7 38-12 19 7 31-15 59 18 50-9 49-36 39 25 21-6 60 37 690-9v24H-1500Z"/>
+ <path fill="url(#water)" d="M-2800 170H3340V2450H-2800Z"/>
+ <g stroke="#fffbe7" stroke-linecap="round">
+  <path stroke-width="3.8" d="M-96 178H62m18 8h100m278-7h133m-31 24h59m-681 34h41m-363-39h183m867 22h145"/>
+  <path stroke-width="2" d="M-52 183h38m470 10h26m136-15h62m-659 9h29m-223 1h58"/>
+ </g>
+ <g stroke="#337598"><use href="#gull" x="99" y="53"/><use href="#gull" transform="translate(73 66) scale(.63)"/><use href="#gull" transform="translate(410 32) rotate(12) scale(.8)"/></g>
+ <g stroke="#28627b" stroke-linejoin="round">
+  <path fill="#ffe5ad" stroke-width="2" d="M36 171v-22l14-13 17 13v22M74 168v-33l9-9 11 9v33M95 169v-25h28v25"/>
+  <path fill="#f77a4c" stroke-width="2.5" d="M31 148l19-16 20 16ZM70 136l13-14 16 14ZM91 146l7-10h23l6 10Z"/>
+  <path stroke-width="4" d="M51 154v9m32-20v7m23 3v7m9-7v6"/>
+  <path fill="#5baf8a" stroke-width="2" d="M1 172q3-12 16-13 11-23 20 0 30-3 41 8 27-13 48-4l19 9Z"/>
+  <g transform="translate(466 83)" stroke-width="3">
+   <path fill="#fbfcdf" d="M-8 22H8l11 64h-38Z"/><path fill="#ee6d51" stroke="none" d="M-9 30l20 2 2 14-24-3ZM-14 57l29 4 3 14-34-5Z"/>
+   <path fill="#ffce4b" d="M-9 20V5H9v15Z"/><path fill="#ee6d51" d="M0-12v6L-14 5h28L0-6"/>
+   <path stroke-width="4" d="M-14 21h28M0 48v5"/>
+  </g>
+  <path fill="#458b7f" stroke-width="2" d="M412 171l9-8 11 1q1-16 16-8l12 8q14-9 24-5 12-18 22 1l24 11Z"/>
+ </g>
+ <g class="foam" stroke="#adeaf7" stroke-width="4" stroke-linecap="round" opacity=".6">
+  <path d="M25 214H97m-52 13h27m354-14h58m-6 16h39m-631 36h121m-32-48h-80m718 7h82m-511 64h54m218-5h63"/>
+ </g>
+ <path fill="#85eaf4" d="M43 259q68 1 104-6 28-13 65 1l115-4 43-14 40 11q22 12 82 11l-65 10 23 5q-148 0-223 4-88 3-188-7l96-3Z"/>
+ <path fill="#fff9ed" d="M58 244q33 8 72 7-25-9-30-22 34 20 75 20l63 9 96-9 39-6q35-3 49-17-1 12-17 19l36-3q-56 22-139 18l-76 4q-99 3-168-20Z"/>
+ <ellipse cx="268" cy="259" rx="132" ry="7" fill="#125282" opacity=".82"/>
+ <g id="bike" stroke="#103753" stroke-linejoin="round" stroke-linecap="round">
+  <use href="#tire" x="186" y="211"/><use href="#tire" x="350" y="211"/>
+  <path fill="#fda641" stroke-width="4" d="M255 172q9-16 30-19l22 22-27 11-14-8Z"/>
+  <path fill="none" stroke-width="11" d="M186 211l49-61 85 9-55 55-79-3m79 3-35-75m120 72q-19-21-27-48l-10-29h24"/>
+  <path fill="none" stroke="#38d4ce" stroke-width="5" d="M186 211l49-61 85 9-55 55-79-3m79 3-35-75m120 72q-19-21-27-48l-10-29h24"/>
+  <path stroke-width="5" fill="#103753" d="M209 137l39 2-12 8h-23Z"/>
+  <circle cx="265" cy="214" r="12" fill="#ffcd44" stroke-width="5"/>
+  <path fill="none" stroke-width="5" d="M255 236l20-45m-33 45h25"/>
+  <g transform="rotate(-7 164 127)" stroke-width="4.5">
+   <rect x="126" y="97" width="73" height="60" rx="8" fill="#ed8e42"/>
+   <path stroke="none" fill="#ffcb5b" d="M129 104q0-5 5-5h55q8 0 8 5v40q-18 7-68 5Z"/>
+   <path fill="#fff1c6" d="M126 110h73v9h-73Z"/>
+   <path fill="#ff7760" d="M155 97h13v22h-13Z"/>
+   <path fill="#17688b" stroke="none" d="M155 136q13-15 22 0-11 12-22 0l-8 6v-13Z"/><circle stroke="none" fill="#faf5d9" cx="170" cy="134" r="2"/>
+  </g>
+  <path fill="#ffb239" stroke-width="5" d="M228 201l-2 15q-2 9 9 12 20 6 36 1-1-12-19-16l3-14Z"/>
+  <path fill="#fffcec" stroke-width="5" d="M234 73q-6-43 35-54 43-11 53 33l-10 32-35 15q-4 26-17 39-26 18-61 2l-20-21 11-4-10-11q36 10 54-31Z"/>
+  <path fill="#b6e6eb" stroke="none" d="M198 121q36 3 53-24l20 10q-7 29-31 33-26 5-42-19Z"/>
+  <path fill="#ff6150" stroke-width="4" d="M241 85q-18 8-35 3-26-9-59-6l21 8-12 10q52-9 68 6l20-5Z"/>
+  <path fill="#ff6c56" stroke-width="4" d="M233 79q21 11 51 3l-4 17q-26 5-56-8Z"/>
+  <path fill="#fffcec" stroke-width="5" d="M207 104q22-13 58 8 25 14 45 11-3 12-20 15-44-1-83-34Z"/>
+  <path fill="#3cc7cb" stroke="none" d="M224 105q22 3 43 17-20 1-43-17Z"/>
+  <path fill="#ffba3c" stroke-width="4" d="M309 121q11-8 21 6l5 9q-8 8-22 2-9-4-4-17Z"/>
+  <path fill="#f98741" stroke-width="5" d="M296 65q40-12 82 9-48 59-82-9Z"/>
+  <path fill="#ffd854" stroke-width="4" d="M293 64q42-30 85 10-34-11-80-2Z"/>
+  <path fill="#ff6051" stroke-width="5" d="M227 65q-8-44 34-55 42-12 61 25l12 4q-8 10-52 7l-31 17Z"/>
+  <path fill="#fff5cf" stroke="none" d="M242 60q-2-30 15-45 7-3 17-4-22 15-21 44Z"/>
+  <path fill="none" stroke-width="4" d="M265 58l12 20"/>
+  <circle cx="254" cy="64" r="10" fill="#ffe692" stroke-width="4"/>
+  <ellipse cx="296" cy="53" rx="5" ry="7.5" fill="#103753" stroke="none"/>
+  <circle cx="297" cy="50" r="1.8" fill="#fff" stroke="none"/>
+  <ellipse cx="282" cy="68" rx="7" ry="4" fill="#ffae85" stroke="none"/>
+  <path fill="#18a8b2" stroke-width="5" d="M226 138q36-7 44 24l-16 43q-16 10-29-3l8-30q-25-20-7-34Z"/>
+  <path fill="none" stroke="#7ce4d3" stroke-width="5" d="M249 155l5 7-11 29"/>
+ </g>
+ <g fill="none" stroke="#fafff5" stroke-linecap="round" stroke-width="5">
+  <path d="M110 165h38m-22 12h13M87 121h23m-10 14h13M141 246l-13-4m256 7q22-2 32-10m-17 12 28 2"/>
+  <path stroke-width="8" d="M407 221l9-5m-315 2-8-5"/>
+ </g>
+ <use href="#star" x="400" y="126"/><use href="#star" x="122" y="205"/><use href="#star" transform="translate(148 59) scale(.6)"/>
+</svg>
+<section id="load">
+ <header><p role="status">正在准备海岸小镇</p><output aria-hidden="true">0%</output></header>
+ <progress max="1" value="0" aria-label="游戏加载进度"></progress>
+ <div id="scale"><span id="keys">左右换道 · 上跳下蹲</span><span id="touch">左右滑换道 · 上滑跳跃</span><span id="bytes"></span></div>
+ <button type="button" hidden onclick="location.reload()">重新加载</button>
+</section>
+</main>
 <script id="velo-loader" data-generation="2">
 (async()=>{
  const root=new URL('./',location.href).href,key='velo-v1:'+root,shell='velo-shell:'+root;
  const url=f=>new URL(f,root).href;
- const note=document.querySelector('p'),progress=document.querySelector('progress');
+ const splash=document.querySelector('main'),style=document.querySelector('style');
+ const note=splash.querySelector('p'),progress=splash.querySelector('progress'),percentage=splash.querySelector('output'),bytes=splash.querySelector('#bytes');
  const decoder=new TextDecoder(),encoder=new TextEncoder();
  let cache,cacheOK=true,active,keptPrevious,busy=false,offer,skip,ready=false,old,pending;
  const abort=()=>new DOMException('Download interrupted','AbortError');
@@ -28,70 +167,127 @@
  }
  async function put(name,data){
   if(!cache||!cacheOK)return false;
-  try{await cache.put(url(name),new Response(data));return true}catch{cacheOK=false;return false}
- }
- async function request(name,{size,ms=120000,signal,priority='high',onProgress}={}){
-  const c=new AbortController(),cancel=()=>c.abort(),timer=setTimeout(cancel,ms);
-  if(signal?.aborted)cancel();else signal?.addEventListener('abort',cancel,{once:true});
   try{
-   const res=await fetch(url(name),{cache:'no-store',signal:c.signal,priority});
-   if(!res.ok)throw Error('HTTP '+res.status);
-   if(!size||!res.body?.getReader)return new Uint8Array(await res.arrayBuffer());
-   const reader=res.body.getReader(),buffer=new Uint8Array(size);
-   let got=0;
+   const headers=filePattern.test(name)?{'x-velo-file':name}:{};
+   await cache.put(url(name),new Response(data,{headers}));return true
+  }catch{cacheOK=false;return false}
+ }
+ // The watchdog covers idle time. Let slow but progressing transfers finish.
+ // An intentional map switch is the only cancellation the UI should ignore.
+ async function request(name,{size,ms=20000,signal,priority='high',onProgress,retries=0}={}){
+  for(let attempt=0;;attempt++){
+   if(signal?.aborted)throw abort();
+   const c=new AbortController(),cancel=()=>c.abort();
+   let timer,timedOut=false;
+   const reset=()=>{
+    clearTimeout(timer);
+    timer=setTimeout(()=>{timedOut=true;cancel()},ms)
+   };
+   signal?.addEventListener('abort',cancel,{once:true});reset();
    try{
-    for(;;){
-     const {done,value}=await reader.read();if(done)break;
-     if(got+value.length>size)throw Error('文件长度不符');
-     buffer.set(value,got);got+=value.length;onProgress?.(got,size)
+    const res=await fetch(url(name),{cache:'no-store',signal:c.signal,priority});
+    if(!res.ok){
+     res.body?.cancel().catch(()=>{});
+     throw Object.assign(Error('HTTP '+res.status),{transient:res.status>=500||[408,429].includes(res.status)})
     }
-   }finally{if(got!==size)reader.cancel().catch(()=>{})}
-   if(got!==size)throw Error('文件长度不符');
-   return buffer
-  }finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel)}
+    if(!size||!res.body?.getReader)return new Uint8Array(await res.arrayBuffer());
+    const reader=res.body.getReader(),buffer=new Uint8Array(size);
+    let got=0;
+    try{
+     for(;;){
+      const {done,value}=await reader.read();if(done)break;
+      if(got+value.length>size)throw Error('文件长度不符');
+      reset();buffer.set(value,got);got+=value.length;onProgress?.(got,size)
+     }
+    }finally{if(got!==size)reader.cancel().catch(()=>{})}
+    if(got!==size)throw Error('文件长度不符');
+    return buffer
+   }catch(e){
+    if(signal?.aborted)throw abort();
+    if(attempt>=retries||navigator.onLine===false||!(timedOut||e.transient||e.name==='TypeError'))
+     throw timedOut?Error('下载超时'):e
+   }finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel)}
+   onProgress?.(0,size,true);await wait(250)
+  }
  }
  async function latest(){
-  return checkManifest(JSON.parse(decoder.decode(await request('version.json?t='+Date.now(),{ms:8000,priority:'low'}))))
+  return checkManifest(JSON.parse(decoder.decode(await request('version.json?t='+Date.now(),{ms:8000,priority:'low',retries:active?0:1}))))
+ }
+ async function valid(data,f){
+  return data.byteLength===f.size&&await sha(data)===f.file.slice(0,64)
  }
  async function file(f,{only=false,signal,priority='high',onProgress}={}){
   if(signal?.aborted)throw abort();
-  let hit;try{hit=await cache?.match(url(f.file))}catch{}
-  if(hit)try{
-   const data=new Uint8Array(await hit.arrayBuffer());
-   if(signal?.aborted)throw abort();
-   if(data.byteLength===f.size&&await sha(data)===f.file.slice(0,64)){
-    if(signal?.aborted)throw abort();
-    onProgress?.(f.size,f.size);return data
+  let data;
+  try{
+   const hit=await cache?.match(url(f.file));
+   if(hit){
+    const bytes=new Uint8Array(await hit.arrayBuffer());
+    if(!signal?.aborted&&await valid(bytes,f))data=bytes
    }
-  }catch(e){if(signal?.aborted)throw abort()}
+  }catch{}
+  if(signal?.aborted)throw abort();
+  if(data){onProgress?.(f.size,f.size);return data}
   if(only)throw Error('缓存不可用');
-  const data=await request(f.file,{size:f.size,signal,priority,onProgress});
-  if(data.byteLength!==f.size||await sha(data)!==f.file.slice(0,64))throw Error('文件校验失败');
+  data=await request(f.file,{size:f.size,signal,priority,onProgress,retries:priority==='high'?1:0});
+  if(!await valid(data,f))throw Error('文件校验失败');
   if(signal?.aborted)throw abort();
   await put(f.file,data);
   return data
  }
- async function prepare(m,{only=false,show=false}={}){
+ async function prepare(m,{only=false,show=false,onProgress}={}){
+  // Read schema 1 in its original ten slots. Current versions only need the
+  // program and the coast. Use both byte counts, never a fabricated timer.
+  const files=m.schema===1?m.files:[m.files[9],m.files[4]];
+  const total=files.reduce((n,f)=>n+f.size,0),loaded=files.map(()=>0);
+  const slots=[],controller=new AbortController();let i=0,last=-1;
+  function tick(n,got,retrying=false,complete=false){
+   if(controller.signal.aborted)return;
+   loaded[n]=got;
+   const sum=loaded.reduce((a,b)=>a+b,0),pct=Math.min(complete?100:99,Math.floor(100*sum/total));
+   if(last===pct&&!retrying)return;
+   last=pct;
+   if(show){
+    progress.value=pct/100;percentage.textContent=pct+'%';
+    bytes.textContent=(sum/1e6).toFixed(1)+' / '+(total/1e6).toFixed(1)+' MB';
+    note.textContent=retrying?'网络波动，正在重连':sum===total?'正在准备出发':only?'正在读取本机资源':'正在加载海岸小镇'
+   }
+   onProgress?.(pct)
+  }
+  async function work(){
+   while(i<files.length){
+    const n=i++;
+    const data=await file(files[n],{only,signal:controller.signal,onProgress:(got,_,retrying)=>tick(n,got,retrying)});
+    tick(n,data.length);slots[n]=decoder.decode(data)
+   }
+  }
+  tick(0,0);
+  try{await Promise.all([work(),work()])}catch(e){controller.abort();throw e}
   if(m.schema===1){
-   // Verified exact compatibility for installs already using the old loader.
-   const slots=[],opts={only};let i=0;
-   async function work(){while(i<m.files.length){const n=i++;slots[n]=decoder.decode(await file(m.files[n],opts));}}
-   await Promise.all([work(),work()]);
    const html=slots.pop().replace(/@@asset(\d)@@/g,(_,i)=>slots[i]);
    if(await sha(encoder.encode(html))!==m.game)throw Error('旧版校验失败');
    return {html}
   }
-  const coast=m.files[4],program=m.files[9];
-  if(show)note.textContent='正在准备海岸小镇…';
-  const [core,first]=await Promise.all([
-   file(program,{only}),
-   file(coast,{only,onProgress:show?(got,total)=>{progress.value=got/total;note.textContent='加载海岸小镇 '+Math.floor(got*100/total)+'%'}:undefined})
-  ]);
-  return {html:decoder.decode(core),first:decoder.decode(first)}
+  tick(0,files[0].size,false,true);
+  return {html:slots[0],first:slots[1]}
  }
  function media(m,initialMap){
   let selected=null,background=null,firstRace=false;
-  const known=new Set([0]),pending=new Map();
+  const known=new Set([0]),pending=new Map(),inspected=new Set();
+  const mayPrefetch=()=>!document.hidden&&navigator.onLine!==false&&!navigator.connection?.saveData&&!['slow-2g','2g'].includes(navigator.connection?.effectiveType);
+  // Check legacy untagged entries, too. Serialize the optional map reads, so
+  // opening the atlas never needs five full map buffers at the same time.
+  let inspection=Promise.resolve();
+  function status(f){
+   if(!f||!cache)return Promise.resolve(false);
+   return inspection=inspection.then(async()=>{
+    const hit=await cache.match(url(f.file));
+    if(!hit)return false;
+    if(inspected.has(f.file)&&hit.headers.get('x-velo-file')===f.file)return true;
+    if(!await valid(await hit.arrayBuffer(),f))return false;
+    inspected.add(f.file);return true
+   }).catch(()=>false)
+  }
   const abortBackground=(keep)=>{if(background&&background.asset!==keep&&!background.urgent)background.controller.abort()};
   function shared(f,{urgent=false,onProgress}={}){
    let task=pending.get(f.file);
@@ -115,14 +311,15 @@
    // Serial, lower priority; never starts before a race. Interrupted work is
    // retried once after the user's selected map completes.
    for(let i=1;i<5;i++){
-    if(!cache||!cacheOK)return;
+    if(!cache||!cacheOK||!mayPrefetch())return;
     if(known.has(i))continue;
     for(let retry=0;retry<2;retry++){
      while(selected)await selected.promise.catch(()=>{});
+     if(!mayPrefetch())return;
      if(known.has(i))break;
      const task=shared(m.files[4+i]);background=task;
      try{await task.promise;known.add(i);break}
-     catch(e){if(e?.name!=='AbortError')break;await wait(350)}
+     catch(e){if(task.urgent||e?.name!=='AbortError')break;await wait(350)}
     }
    }
   }
@@ -137,18 +334,13 @@
     try{const data=await task.promise;known.add(index);return decoder.decode(data)}
     finally{task.subs.delete(onProgress)}
    },
-   async mapStatus(index){
-    try{const hit=await cache?.match(url(m.files[4+index].file));return !!hit}catch{return false}
-   },
+   mapStatus(index){return status(m.files[4+index])},
    cancelSelected(){
     if(selected){const task=selected;selected=null;task.controller.abort()}
    },
-   afterFirstRace(){if(!firstRace){firstRace=true;setTimeout(prefetch,700)}},
+   afterFirstRace(){if(!firstRace&&mayPrefetch()){firstRace=true;setTimeout(prefetch,700)}},
    async audio(index){return decoder.decode(await shared(m.files[index]).promise)},
-   async pilotStatus(index){
-    const model=m.schema===3&&m.files[10+index];
-    try{return !!(model&&await cache?.match(url(model.file)))}catch{return false}
-   },
+   pilotStatus(index){return status(m.schema===3&&m.files[10+index])},
    async pilot(index){
     const model=m.schema===3&&m.files[10+index];
     if(!model||index<0||index>1)throw Error('角色资源尚未发布');
@@ -175,12 +367,12 @@
   ui.innerHTML='<style>#versionPrompt{position:fixed;z-index:200;top:max(9px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));display:flex;align-items:center;gap:6px;padding:7px 9px;background:#09213af7;color:white;font:600 12px system-ui;border:1px solid #ffffff36;border-radius:14px;max-width:calc(100vw - 126px);flex-wrap:wrap}#versionPrompt[hidden]{display:none}#versionPrompt button{background:#ffda52;color:#102239;font:700 12px system-ui;padding:8px;border-radius:9px;min-height:32px}#versionPrompt button:last-child{color:white;background:#284661}</style><span></span><button>更新</button><button>稍后</button>';
   ui.hidden=true;document.body.append(ui);
   const [msg,yes,no]=ui.querySelectorAll('span,button');
-  const safe=()=>['home','win','fail'].includes(window.rideMode())&&!document.querySelector('dialog[open]');
+  const safe=()=>!document.hidden&&['home','win','fail'].includes(window.rideMode())&&!document.querySelector('dialog[open],#stageDownload:not([hidden])');
   function show(){ui.hidden=!offer||!safe()||skip===offer.version}
   function display(){
    const needed=offer.schema>=2?[offer.files[4],offer.files[9]]:offer.files;
-   const mb=needed.filter(f=>!active.files.some(a=>a.file===f.file)).reduce((n,f)=>n+f.size,0)/1048576;
-   msg.textContent=ready?'新版已就绪':'发现新版 · 首启 '+mb.toFixed(1)+' MB';
+   const mb=needed.filter(f=>!active.files.some(a=>a.file===f.file)).reduce((n,f)=>n+f.size,0)/1e6;
+   msg.textContent=ready?'新版已就绪':'发现新版'+(mb?' · '+mb.toFixed(1)+' MB':'');
    yes.textContent=ready?'应用更新':'更新';show()
   }
   no.onclick=()=>{skip=offer.version;show()};
@@ -189,24 +381,25 @@
    const candidate=offer;busy=true;yes.disabled=true;
    try{
     if(!ready){
-     msg.textContent='正在校验新版首图…';await prepare(candidate);
+     await prepare(candidate,{onProgress:n=>msg.textContent='正在更新 · '+n+'%'});
      if(!cache||!cacheOK)throw Error('空间不足');
      ready=true;display()
     }
     if(!safe()||skip===candidate.version)return;
     if(!await put('pending',JSON.stringify(candidate)))throw Error('空间不足');
-    if(safe())location.reload()
+    if(safe()&&skip!==candidate.version)location.reload()
    }catch(e){msg.textContent=e.message==='空间不足'?'缓存空间不足':'更新失败，已保留当前版本';yes.textContent='重试'}
    finally{busy=false;yes.disabled=false}
   };
+  let checking=false;
   async function check(){
-   if(busy||document.hidden||offer&&skip!==offer.version)return;
-   busy=true;
+   if(checking||busy||document.hidden)return;
+   checking=true;
    try{
-    const next=await latest();
+    const next=await latest();if(busy)return;
     if(next.version===active.version){offer=null;show()}
     else if(offer?.version!==next.version){offer=next;ready=false;display()}
-   }catch{}finally{busy=false}
+   }catch{}finally{checking=false}
   }
   let prev=window.rideMode();
   setInterval(()=>{const mode=window.rideMode();if(prev!==mode){prev=mode;if(safe())check()}show()},150);
@@ -220,9 +413,10 @@
   if(!('serviceWorker' in navigator))return;
   try{
    const store=await caches.open(shell);
-   if((await store.match(root))?.headers.get('x-velo-shell')==='2')return;
+   const saved=await store.match(root);
+   if(saved?.headers.get('x-velo-shell')==='2'&&saved.headers.get('x-velo-entry')===m.entry)return;
    const page=await request('index.html',{ms:6000,priority:'low'});
-   if(await sha(page)===m.entry)await store.put(root,new Response(page,{headers:{'Content-Type':'text/html;charset=utf-8','x-velo-shell':'2'}}))
+   if(await sha(page)===m.entry)await store.put(root,new Response(page,{headers:{'Content-Type':'text/html;charset=utf-8','x-velo-shell':'2','x-velo-entry':m.entry}}))
   }catch{}
  }
  async function promote(m){
@@ -242,7 +436,7 @@
    if(!m||visited.has(m.version+'|'+only))return false;
    visited.add(m.version+'|'+only);
    let load;
-   try{load=await prepare(m,{only,show:!only})}catch{return false}
+   try{load=await prepare(m,{only,show:true})}catch{return false}
    try{
     mount(load.html,m,load.first);active=m;
     void promote(m);void seedShell(m);updates();
@@ -250,9 +444,16 @@
     return true
    }catch(e){
     console.warn('版本无法启动',e);
-    if(!note.isConnected&&old&&old.version!==m.version&&cache){
-     let retried=false;try{retried=sessionStorage.getItem(key+':recover')===m.version;sessionStorage.setItem(key+':recover',m.version)}catch{}
-     if(!retried&&await put('pending',JSON.stringify(old)))location.reload()
+    const fallback=[old,keptPrevious].find(x=>x&&x.version!==m.version);
+    if(!note.isConnected&&fallback&&cache){
+     // A script that has already declared globals requires a fresh document.
+     // Limit recovery to one automatic navigation per failed launch.
+     try{
+      if(!sessionStorage.getItem(key+':recover')){
+       sessionStorage.setItem(key+':recover',m.version);
+       if(await put('pending',JSON.stringify(fallback)))location.reload()
+      }
+     }catch{}
     }
     return false
    }
@@ -267,8 +468,11 @@
    if(!note.isConnected)throw Error('游戏启动失败')
   }
  }catch(e){console.warn(e)}
- if(!note.isConnected)document.body.innerHTML='<main><p></p><button onclick="location.reload()">重试</button></main>';
- document.querySelector('main p').textContent='加载未完成，请检查网络后重试';
- document.querySelector('main button').hidden=false
+ if(!note.isConnected){document.head.replaceChildren(style);document.body.replaceChildren(splash)}
+ splash.querySelector('#load').classList.add('error');
+ note.textContent=!crypto.subtle?'请使用 HTTPS 地址打开游戏':navigator.onLine===false?'未连接网络，资源还没下载完整':'加载未完成，请检查网络后重试';
+ splash.querySelector('button').hidden=false
 })();
-</script></html>
+</script>
+</body>
+</html>

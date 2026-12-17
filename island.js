@@ -201,8 +201,14 @@ const bridgeLights=batch(()=>{
   box([0,4.81,z-s*1.18],[.32,.14,.83],0xffec99,15)
  }
 });
+// Trim, banks and bridge rails are authored as two equal halves, -Z first.
+// Use just the backdrop half when orbiting the rider on the title screen.
+// Both sides of the route still render during play.
+const farSide=mesh=>({...mesh,count:mesh.count/2});
+const previewTrim=roadTrim.map(farSide),previewBanks=trailBanks.map(farSide),previewLights=farSide(bridgeLights);
 function roadside(j,i,pose,shadow){
- draw(roadTrim[stage],pose);
+ const preview=state==='home';
+ draw((preview?previewTrim:roadTrim)[stage],pose);
  let k=(j%24+24)%24;
  if(!shadow&&(i===0||i===2)&&k%6===2)
   draw(sailboat,M(onRoad(j*10+5),tr(0,.05*sin(clock*2+j)-elevation(j*10+5),i===0?-15:(k%12===2?15:-15)),ry(.83),rz(.035*sin(clock*2))));
@@ -211,10 +217,10 @@ function roadside(j,i,pose,shadow){
   if(k%4<2)draw(cottages[k%2],M(pose,tr(0,0,-10)))
  }
  if(i===1||i===6){
-  if(!shadow)draw(trailBanks[+(i===6)],pose);
+  if(!shadow)draw((preview?previewBanks:trailBanks)[+(i===6)],pose);
   if(!shadow&&k%6===3)draw(peaks[+(i===6)],M(pose,tr(0,0,k%12===3?36:-36)));
   if(k%7===2)draw(cottages[i===6?3:2],M(pose,tr(0,0,-11)))
  }
- if(i===2)draw(bridgeLights,pose);
+ if(i===2)draw(preview?previewLights:bridgeLights,pose);
  if(i===5&&k%6===3)draw(gantry,M(pose,tr(0,0,-18)))
 }

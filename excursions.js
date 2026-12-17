@@ -46,9 +46,14 @@ function planRoof(r,star){
   const safe=i%2===1?pickOne(lanes.filter(k=>abs(k-prev)===1)):prev;
   path.push({d,k:safe});
   const k=pickOne(lanes.filter(k=>k!==safe&&k!==prev));
-  r.roofHazards.push({d,k,kind:pickOne(['truck','tube','pipe','barrier','cone'])})
+  r.roofHazards.push({d,k,safe,kind:pickOne(['truck','tube','pipe','barrier','cone'])})
  }
- const gaps=path.slice(1).map((p,i)=>({d:mix(path[i].d,p.d,mix(.4,.6,randRow())),k:p.k}));
+ const gaps=path.slice(1).map((p,i)=>{
+  // The path changes by at most one lane. If that lane was just blocked,
+  // reserve enough road to finish changing lanes before the pickup.
+  const d=mix(path[i].d,p.d,mix(.4,.6,randRow()));
+  return {d:r.roofHazards[i-1]?.k===p.k?max(d,path[i].d+10):d,k:p.k}
+ });
  for(let i=0;i<7;i++){
   const [slot]=gaps.splice(floor(randRow()*gaps.length),1);
   if(i<4)r.roofPickups.push(slot);
@@ -111,6 +116,26 @@ function planScene(r){
   }
  }
 }
+// Only the next hazard can ask for a manoeuvre. An earlier barrier may
+// still be occupying the escape lane needed for a later one.
+function roofCue(r,d){
+ if(notice||inv||glory||phase||r.airHazard&&!r.airHazard.checked&&!r.landed)return;
+ const h=r.roofHazards.find(h=>!h.gone&&!h.checked&&h.d>d);
+ if(!h||h.k!==to)return;
+ const eta=(h.d-d)/max(roadSpeed(),1);
+ if(eta>.76)return;
+ cueClass='laneCue';
+ if(r.landed&&h.kind==='pipe'){
+  notice=eta<.46?'屋顶横管 · ↓ 现在俯身':'屋顶横管 · 准备俯身';
+  if(eta<.46)cueClass='now low'
+ }else if(r.landed&&(h.kind==='cone'||h.kind==='barrier')){
+  notice=eta<.32?'屋顶路障 · ↑ 现在跳':'屋顶路障 · 准备跳跃';
+  if(eta<.32)cueClass='now'
+ }else{
+  const dir=h.k?-h.k:h.safe;
+  notice='屋顶避障 · '+(dir<0?'← 左移':dir>0?'右移 →':'换道')
+ }
+}
 function stepScene(r,d){
  if(!r.decided){
   r.decided=true;
@@ -127,6 +152,7 @@ function stepScene(r,d){
  if(r.kind==='sky'){
   if(d>=roofLanding&&!r.landed){r.landed=true;r.name='屋顶骑行';sfx('land');burst(3,8)}
   if(!r.landed&&r.airHazard)checkAirHazard(r.airHazard);
+  roofCue(r,d);
   for(const h of r.roofHazards){
    if(h.gone||h.checked||d<h.d)continue;h.checked=true;
    if(abs(lane-h.k*2.7)<1.2){

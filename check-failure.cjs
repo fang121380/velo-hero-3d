@@ -13,7 +13,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
    if(await ev("state==='home'"))await page.tap('#start');
    await ev("points="+score+";life=0;panel('fail')");
    await page.waitForFunction('lineNode&&lineNode.buffer.duration>40');
-   assert.equal(await ev('newRecord'),score>0);
+   assert.equal(await ev('newRecord'),false,'Failed runs do not overwrite personal records');
    await ev("window.voice=lineNode;window.begin=audio.currentTime;window.endTime=0;voice.addEventListener('ended',()=>window.endTime=audio.currentTime-begin)");
    assert(await ev('!voice.loop&&voiceUntil-audio.currentTime>40'));
    if(exit){

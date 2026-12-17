@@ -52,7 +52,7 @@ const {chromium}=require('playwright-core');
    }
    for(const vehicle of [0,1,2]){
     reset();obstacle('car',18,vehicle);drive(.2);hud();
-    check(!$('#msg').textContent,'no driving prompt '+vehicle);
+    check($('#msg').textContent.includes(vehicleNames[vehicle]),'vehicle prompt '+vehicle);
     drive(.85);
     if(vehicle===2){
      check(!life&&state==='fail'&&$('#panel h2').textContent.includes('双层巴士'),'bus failure screen');

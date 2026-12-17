@@ -21,6 +21,16 @@ const vehicleNames=['跑车','厢式车','双层巴士'];
 const districtNames=['漂流浮标','运木架','检修横梁','悬吊货柜','滚雪球'];
 const districtHeights=[.87,1.88,Infinity,Infinity,2.03];
 function setTraffic(e,kind,vehicle=0){
+ if(kind==='district'&&e.group.spec==='...'){
+  // A rider who skipped a raised route cannot cut through its side wall.
+  // A centre deck seals the two shoulders off from each other entirely.
+  const deck=diversions.find(r=>r.x<e.anchor&&e.anchor<r.x+r.len);
+  if(deck){
+   e.sideLocked=deck.track===0;
+   if(!e.sideLocked)e.sideExit=-deck.track-Math.round(e.baseZ/2.7);
+   if(e.sideLocked&&(stage===1||stage===4))kind='drum'
+  }
+ }
  e.dynamic=kind;e.motion=0;
  if(kind==='counter'){e.type='car';e.vehicle=vehicle;e.motion=-1.08}
  if(kind==='district'){
@@ -39,10 +49,10 @@ function moveTraffic(e){
  const d=e.anchor-travel;
  const eta=d/max(5,roadSpeed());
  const phase=elapsed*(2.65+1.5*elapsed/stageSeconds)+e.group.j*2.47;
- const toward=Math.sign(e.group.route*2.7-e.baseZ);
+ const toward=Math.sign((e.sideExit??e.group.route)*2.7-e.baseZ);
  if(e.dynamic==='district'){
   if(stage===0)e.y=.035*(1+sin(phase*2));
-  if(stage===3)e.y=1.67+1.25*sin(phase);
+  if(stage===3)e.y=e.sideLocked?2.23+.69*sin(phase):1.67+1.25*sin(phase);
   if(stage===4)e.z=e.baseZ+.47*sin(phase)
  }else if(e.dynamic==='buoy'){
   e.z=e.baseZ+.54*sin(phase);e.y=.36+.07*abs(sin(phase*2))
@@ -60,22 +70,29 @@ function moveTraffic(e){
  }else if(e.dynamic==='blade'){
   e.y=1.65*smoothUnit((sin(phase)+.4)/1.08)
  }
- if(eta>0&&eta<(form===4?1.98:1.55)&&!e.warned){
-  e.warned=true;sfx(e.dynamic==='drum'?'warnUp':e.type==='duck'?'warnLow':'skid')
+ // One alert for a pair of vehicles. Use the imminent action window for
+ // short inputs — pressing duck as soon as the warning appears expires early.
+ const targeted=to===Math.round(e.baseZ/2.7);
+ const low=e.type==='duck'||e.sideLocked&&stage===3,roll=e.dynamic==='drum'||e.sideLocked&&stage===0;
+ const lead=low?.6:roll?.49:form===4?1.98:1.55;
+ if(eta>0&&eta<lead&&!e.group.trafficWarned&&(targeted||e.group.twins)){
+  e.group.trafficWarned=true;
+  sfx(roll?'warnUp':low?'warnLow':'skid')
  }
  if(e.group.twins&&eta>.03&&eta<1.65&&!notice){
   notice=e.group.route===0?'两侧来车 · 走中间':e.group.route<0?'双车封路 · 靠左':'双车封路 · 靠右';cueClass='laneCue'
  }
- if(eta>.03&&eta<1.5&&!notice&&to===Math.round(e.baseZ/2.7)){
-  const hint=e.dynamic==='drum'?'↑ 跳跃':e.type==='duck'?'↓ 俯身':toward<0?'← 左移':'右移 →';
+ if(eta>.03&&eta<1.5&&!notice&&targeted){
+  const away=toward<0?'← 左移':'右移 →';
+  const hint=roll?(eta<.36?'↑ 现在跳':'准备跳跃'):low?(eta<.46?'↓ 现在俯身':'准备俯身'):away;
   const high=form===1?'二段跳或换道':'换道';
-  if(e.dynamic==='counter')notice=vehicleNames[e.vehicle]+' · '+['跳跃或换道',high,hint][e.vehicle];
+  if(e.dynamic==='counter')notice=vehicleNames[e.vehicle]+' · '+['跳跃或换道',high,away][e.vehicle];
   else if(e.dynamic==='district'){
    const predicted=1.67+1.25*sin(phase+eta*(2.65+1.5*(2*elapsed+eta)/stageSeconds));
-   notice=districtNames[stage]+' · '+['跳跃或换道',high,'↓ 俯身',predicted>2.45?'低头穿过':hint,high][stage]
+   notice=districtNames[stage]+' · '+(e.sideLocked?hint:['跳跃或换道',high,hint,predicted>2.45?'低头穿过':away,high][stage])
   }
   else notice=trafficLabels[e.dynamic]+' · '+hint;
-  cueClass='laneCue'
+  cueClass=low&&eta<.46?'now low':roll&&eta<.36?'now':'laneCue'
  }
 }
 const roadClosure=groundStagePiece('closure');
@@ -114,15 +131,19 @@ const warningTile=batch(()=>{
 });
 // Compare the rider's vertical span with the same bounds used by the moving meshes.
 function movingObstacleRange(e,lateral){
- if(e.dynamic==='shutter')return [e.y+.01,e.y+1.49];
- if(e.dynamic==='hopper')return [e.y-.03,e.y+.87];
- if(e.dynamic==='blade'){
+ let lower,upper;
+ if(e.dynamic==='shutter'){lower=e.y+.01;upper=e.y+1.49}
+ else if(e.dynamic==='hopper'){lower=e.y-.03;upper=e.y+.87}
+ else if(e.dynamic==='blade'){
   const tilt=.096*sin(clock*4),middle=1.84+e.y-clamp(lateral,-1.125,1.125)*sin(tilt);
   const half=.18*cos(tilt)+.23*abs(sin(tilt));
-  return [middle-half,middle+half]
- }
- if(e.dynamic==='district'&&stage===3)return [e.y,e.y+2.34];
- return null
+  lower=middle-half;upper=middle+half
+ }else if(e.dynamic==='district'&&stage===3){lower=e.y;upper=e.y+2.34}
+ else return null;
+ // drawTraffic pitches this mesh to the road. At the rider's x, a local
+ // height h lies at grade * dx + h / cos(pitch) above the anchor's base.
+ const grade=incline(e.x),offset=grade*(travel-e.x),scaleY=Math.hypot(1,grade);
+ return [offset+scaleY*lower,offset+scaleY*upper]
 }
 // The roof, hood and windshield use separate clearances for low cars.
 function roadClearance(e,d){
